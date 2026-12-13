@@ -1,3 +1,4 @@
+import illustrations from './vendor/gymmane/manifest.json';
 import {poseFrames} from './src/features/training/poseFrames';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
@@ -10,10 +11,20 @@ export default defineConfig({
     generateBundle(_options, bundle) {
       const base = process.env.VITE_BASE_PATH || '/';
       const assets = [...Object.keys(bundle).filter(path => !path.endsWith('.map')).map(path => base + path), ...['icon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'].map(path => base + path)];
+      const publicArt = Object.fromEntries(Object.entries(illustrations)
+        .filter(([path])=>/^(food|badges)\/[\w-]+\.webp$/.test(path))
+        .map(([path,entry])=>[base+'illustrations/'+path,entry[3]]));
       const version = Object.keys(bundle).find(path => path.startsWith('assets/index-') && path.endsWith('.js')) || 'shell';
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: `
 const readFrames = ${poseFrames.toString()};
-const CACHE = 'gymrez-shell-v3-${version}';
+const ART = ${JSON.stringify(publicArt)};
+async function matchesArt(response,expected) {
+  if(response.status!==200 || response.headers.get('content-type')?.split(';')[0]!=='image/webp') return false;
+  const bytes=await response.clone().arrayBuffer();
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')===expected;
+}
+const CACHE = 'gymrez-shell-v4-${version}';
 const BASE = ${JSON.stringify(base)};
 const ASSETS = ${JSON.stringify(assets)};
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...ASSETS,BASE]))));
@@ -26,11 +37,17 @@ self.addEventListener('fetch', event => {
  if(url.origin !== self.location.origin) return;
  if(event.request.mode === 'navigate') {
   event.respondWith(fetch(event.request).then(response => response.ok ? response : cachedShell()).catch(cachedShell));
- } else if(url.pathname.startsWith(BASE) && !url.search && /^(atlas\\/[a-z0-9-]+[.]txt|illustrations\\/(poses\\/[a-z0-9-]+[.]svg|img\\/runner[.]png))$/.test(url.pathname.slice(BASE.length))) {
+ } else if(url.pathname.startsWith(BASE) && !url.search && (ART[url.pathname] || /^(atlas\\/[a-z0-9-]+[.]txt|illustrations\\/(poses\\/[a-z0-9-]+[.]svg|img\\/runner[.]png))$/.test(url.pathname.slice(BASE.length)))) {
   event.respondWith(caches.open(CACHE).then(async cache => {
     const hit = await cache.match(event.request);
     if(hit) return hit;
     const response = await fetch(event.request);
+    if(ART[url.pathname]) {
+      if(await matchesArt(response,ART[url.pathname]).catch(()=>false)) {
+        await cache.put(event.request,response.clone()).catch(()=>{});
+      }
+      return response;
+    }
     if(response.ok && ['text/plain','image/svg+xml','image/png'].includes(response.headers.get('content-type')?.split(';')[0]??'')) {
       // A truncated 200 must not permanently break the player's retry action.
       const pose = url.pathname.startsWith(BASE+'atlas/') && !url.pathname.endsWith('/credits.txt');

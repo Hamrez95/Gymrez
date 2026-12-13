@@ -84,3 +84,6 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-13 — public pose recovery
 - #51 published at f7c4232. Pages workout route and incline-chest-press-machine SVG returned HTTP 200. TrainingPage-Dm1rfqA5.js contained the substitution controls.
 - Share the pose player's frame checks with the worker before writing public pose responses. Retire the v2 cache. Exercise a malformed HTTP 200, network retry and offline replay in a production browser test. No private routes added to caching.
+
+## 2026-12-14 — public notebook and award art
+- On first use, retain public food and medal WebP files only when their SHA-256 matches the GymMane pack manifest. No bulk download, user images, account paths or query strings. The PWA regression covers wrong bytes with a valid MIME type, retry, query exclusion and disconnected reads.
