@@ -1,3 +1,4 @@
+import { MovementAtlas } from './MovementAtlas';
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -55,6 +56,7 @@ export function TrainingPage({ profileId }: { profileId: string }) {
 
   return <section className="pace-training">
     <header className="pace-training-hero pace-training-hero--personal"><div><h1>تمرین من</h1>{current && <p>{current.title}{plan && <> · {number(plan.weeks)} هفته</>}</p>}</div>{activeProfile && <ProfileAvatar profile={activeProfile} hero />}</header>
+    {!active && <MovementAtlas key={profileId} />}
     {error && <p role="alert">{error}</p>}
     {(archive.isError || workouts.isError) && <p role="alert">دریافت داده‌ها انجام نشد. اتصال را بررسی کن.</p>}
     {!active && workouts.data?.history.find(record => record.id === finishedId) && <motion.div className="pace-workout-success" role="status" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}><SuccessMark /><div><strong>تمرینت ثبت شد</strong><p>جزئیات در سابقهٔ دستگاه قرار گرفت. وضعیت ارسال به سرور در بخش همگام‌سازی است.</p></div></motion.div>}

@@ -1,0 +1,65 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useReducedMotion } from 'motion/react';
+import { catalog, lookup } from './atlas';
+import { faNumber } from './trainingModel';
+import './atlas.css';
+
+const root = import.meta.env.BASE_URL + 'atlas/';
+export function PosePlayer({ id }: { id:string }) {
+  const reduced = useReducedMotion();
+  const [playing,setPlaying] = useState(!reduced);
+  const [frame,setFrame] = useState(0);
+  const [slow,setSlow] = useState(false);
+  const poses = useQuery({
+    queryKey:['public-pose',id], staleTime:Infinity, retry:false,
+    queryFn:async ({signal}) => {
+      const result = await fetch(root + id + '.txt',{signal});
+      const parts = (await result.text()).trim().split(/\r?\n/);
+      if (!result.ok || ![2,3].includes(parts.length) || !parts.every(p => /^[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE+., -]+$/.test(p))) throw Error('Invalid pose');
+      return parts;
+    },
+  });
+  const paths = poses.data;
+  if (!paths) return poses.isError ? <button type="button" onClick={() => void poses.refetch()}>تصویر باز نشد · تلاش دوباره</button> : <p role="status">در حال دریافت تصویر…</p>;
+  const sequence = paths.length === 3 ? [0,1,2,1] : [0,1];
+  return <figure className="atlas-player">
+    <svg viewBox="0 0 512 512" aria-label={id.replaceAll('-', ' ')} role="img">
+      {playing ? sequence.map((index,i) => <path key={i} d={paths[index]} opacity="0">
+        <animate attributeName="opacity" calcMode="discrete" values={sequence.map((_,j) => Number(i === j)).join(';')} dur={slow?'5s':'2.6s'} repeatCount="indefinite"/>
+      </path>) : <path d={paths[frame]} />}
+    </svg>
+    <div>
+      <button type="button" onClick={() => setPlaying(!playing)}>{playing?'مکث':'پخش'}</button>
+      {paths.map((_,i) => <button type="button" key={i} aria-pressed={!playing && frame === i} onClick={() => {setPlaying(false);setFrame(i);}}>مرحله {faNumber.format(i+1)}</button>)}
+      <button type="button" aria-pressed={slow} onClick={() => setSlow(!slow)}>آهسته</button>
+    </div>
+    <figcaption>تصویر مرحله‌ای · <a href={root+'credits.txt'} target="_blank" rel="noreferrer">GymMane · منابع و مجوز CC BY-SA 4.0</a></figcaption>
+  </figure>;
+}
+
+export function MovementAtlas() {
+  const [open,setOpen] = useState(false);
+  const [query,setQuery] = useState('');
+  const [gear,setGear] = useState('');
+  const [selected,select] = useState('bulgarian-split-squat');
+  const results = lookup(query,gear);
+  const current = results.find(item => item.id === selected) ?? results[0];
+  return <details className="pace-training-panel atlas" onToggle={e => setOpen(e.currentTarget.open)}>
+    <summary>بانک حرکات · {faNumber.format(catalog.length)} تصویر آموزشی</summary>
+    {open && <>
+      <div className="atlas-fields">
+        <input type="search" aria-label="جستجوی حرکت" placeholder="نام انگلیسی یا کلیدواژه فارسی" value={query} onChange={e => setQuery(e.target.value)}/>
+        <select aria-label="تجهیزات در نام حرکت" value={gear} onChange={e => setGear(e.target.value)}>
+          <option value="">همه تجهیزات</option>
+          {Object.entries({dumbbell:'دمبل',barbell:'هالتر',cable:'سیم‌کش',machine:'دستگاه',smith:'اسمیت',kettlebell:'کتل‌بل',ring:'حلقه'}).map(([id,title]) => <option key={id} value={id}>{title}</option>)}
+        </select>
+      </div>
+      <small role="status">{faNumber.format(results.length)} نتیجه · فیلتر تجهیزات بر اساس نام حرکت است</small>
+      {current ? <div className="pace-training-grid">
+        <div><h3 dir="ltr">{current.name}</h3><PosePlayer key={current.id} id={current.id}/></div>
+        <div className="atlas-list" key={gear+':'+query} dir="ltr">{results.map(item => <button type="button" key={item.id} aria-pressed={current === item} onClick={() => select(item.id)}>{item.name}</button>)}</div>
+      </div> : <button type="button" onClick={() => {setGear('');setQuery('');}}>پاک کردن فیلترها</button>}
+    </>}
+  </details>;
+}

@@ -38,3 +38,6 @@ Recovered T07 source/RPC definitions and old branch ancestry are reconciled with
 
 ## Continuation — validated import preview
 The archive path now prepares without writing, previews the destination and supplied training contents, and requires confirmation. PDF validation covers the complete bundle before saving. Account changes reject pending previews. Import retries stay idempotent and existing active programs are retained; selecting an active program is a separate explicit operation. Local legacy archives are still not silently transferred to cloud. Main's prior offline release was verified with successful Quality/Pages workflows and production HTTP 200. T10 remains partial until manifest/version import and visual review are complete.
+
+## Movement atlas
+Feature branch only. No schema or private data changes. Browser evidence in evidence/atlas. Deployment pending merge.
