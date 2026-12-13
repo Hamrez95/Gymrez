@@ -78,6 +78,12 @@ export function TrainingPage({ profileId }: { profileId: string }) {
     }
   }
 
+  if(!builtIn && !active && (archive.isPending || workouts.isPending) && !hash) {
+    return <section className="pace-training"><h1>تمرین من</h1>
+      <div role="status" className="pulse-loading">در حال بازیابی برنامه و جلسهٔ قبلی…</div>
+      <Link className="pulse-extra" to="/workout?plan=three&day=0&preview=1">دیدن برنامهٔ سه‌روزه بدون انتظار ←</Link>
+    </section>;
+  }
   return <section className="pace-training">
     <header className="pace-training-hero pace-training-hero--personal"><div><h1>تمرین من</h1>{current && <p>{active && !preview ? active.day.title : current.title}{!active && current!==starter && plan && <> · {number(plan.weeks)} هفته</>}</p>}</div>{activeProfile && <ProfileAvatar profile={activeProfile} hero />}</header>
 

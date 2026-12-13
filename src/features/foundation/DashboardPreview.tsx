@@ -53,6 +53,7 @@ export function DashboardPreview() {
         <div className="pulse-stats">{[[stats.sets,'ست'],[stats.minutes,'دقیقه'],[stats.volume,'کیلو حجم']].map(([value,title])=><div key={title}><b>{workouts.isPending||workouts.isError?'—':num(Number(value))}</b><small>{title}</small></div>)}</div>
       </div>
     </div>
+    {current && !current.training && <Link className="pulse-pdf" to="/programs"><Icon name="download"/><span>فایل برنامهٔ فعلی</span><strong>{current.title}</strong></Link>}
     <div className="pulse-heading"><h2>{featured?'جلسه‌های هفته':current?.title}</h2><Link to="/programs">دیدن برنامه‌ها</Link></div>
     <SessionDeck plan={plan} featured={featured}/>
     {!featured&&<Link className="pulse-extra" to="/workout?plan=three&preview=1&day=0">مشاهدهٔ برنامهٔ سه‌روزهٔ قدرت و عضله ←</Link>}

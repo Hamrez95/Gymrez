@@ -142,3 +142,7 @@ body .pace-app-shell{background:radial-gradient(circle at 1px 1px,color-mix(in s
  .pace-entry .pace-profile-card__name{margin:.5rem;font-size:1.05rem}
  .pace-entry .pace-profile-card .pace-button{margin:0 0 1rem}
 }
+.pulse-loading{border-radius:1.4rem;padding:1.25rem;background:var(--pace-surface)}
+.pulse-loading:after{content:'';display:block;margin-top:1rem;height:9rem;background:repeating-linear-gradient(180deg,var(--pace-surface-raised) 0 2.4rem,transparent 2.4rem 3.2rem)}
+.pulse-pdf{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;padding:.8rem 1rem;background:var(--pace-surface);border-radius:1rem;color:var(--pace-text)}
+.pulse-pdf svg{color:var(--pace-accent-soft)}

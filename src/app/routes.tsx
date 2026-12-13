@@ -7,10 +7,8 @@ import { FoundationPage } from '../features/foundation/FoundationPage';
 import { LoginPage } from '../features/foundation/LoginPage';
 import { ProfileChooser } from '../features/foundation/ProfileChooser';
 import { RequireAuth, RequireProfile } from '../features/auth/RequireAuth';
-
-
-
-
+import { useQuery } from '@tanstack/react-query';
+import { readWorkouts, workoutKey, readArchive, archiveKey } from '../features/programs/localProgramArchive';
 import { runtimeConfig } from '../data/supabase/client';
 import type { ShellContext } from './shellContext';
 
@@ -32,11 +30,20 @@ function ProgramsRoute() {
   return <FoundationPage section="برنامه‌ها" />;
 }
 
+// Begin IndexedDB / network reads in parallel with the workout chunk.
+function WorkoutRoute({profileId}:{profileId:string}) {
+  useQuery({queryKey:workoutKey(profileId),queryFn:()=>readWorkouts(profileId)});
+  useQuery({queryKey:archiveKey(profileId),queryFn:()=>readArchive(profileId)});
+  return <Suspense fallback={<p role="status">آماده‌سازی جلسه…</p>}>
+    <TrainingPage key={profileId} profileId={profileId}/>
+  </Suspense>;
+}
+
 function TrainingRoute({ kind }: { kind: 'workout' | 'body' }) {
   const { activeProfile } = useOutletContext<ShellContext>();
   if (activeProfile) {
     return kind === 'workout'
-      ? <TrainingPage key={activeProfile.id} profileId={activeProfile.id} />
+      ? <WorkoutRoute key={activeProfile.id} profileId={activeProfile.id} />
       : <BodyProgress key={activeProfile.id} profileId={activeProfile.id} />;
   }
   return <FoundationPage section={kind === 'workout' ? 'تمرین' : 'پیشرفت و سابقه'} />;
