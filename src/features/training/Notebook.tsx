@@ -24,7 +24,17 @@ export function Notebook(){
   const scope=JSON.stringify([userId??'guest',activeProfile?.householdId,activeProfile?.id]);
   return <DeviceLog key={scope} scope={scope}/>;
 }
-function PhotoCompare({scope,day,current}:{scope:string;day:string;current:Entry[]}) {
+const persianDay=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{dateStyle:'long',timeZone:'UTC'});
+function RecordedDays({days,value,onSelect,disabled,label}:{days:string[];value:string;onSelect:(date:string)=>void;disabled:boolean;label:string}){
+  if(!days.length)return null;
+  return <label>{label}
+    <select aria-label={label} disabled={disabled} value={days.includes(value)?value:''} onChange={event=>onSelect(event.target.value)}>
+      <option disabled value="">انتخاب روز</option>
+      {days.map(date=><option key={date} value={date}>{persianDay.format(new Date(date+'T00:00:00Z'))}</option>)}
+    </select>
+  </label>;
+}
+function PhotoCompare({scope,day,current,days}:{scope:string;day:string;current:Entry[];days:string[]}) {
   const [previous,setPrevious]=useState('');
   const [first,setFirst]=useState('');
   const [second,setSecond]=useState('');
@@ -50,6 +60,7 @@ function PhotoCompare({scope,day,current}:{scope:string;day:string;current:Entry
   }
   return <details className="gym-compare">
     <summary>مقایسهٔ عکس با روزهای قبل</summary>
+    <RecordedDays days={days.filter(date=>date<day)} label="روزهای قبلی دفتر" value={previous} onSelect={setPrevious} disabled={false}/>
     <label>تاریخ عکس قبلی <input type="date" max={day} value={previous} onChange={e=>setPrevious(e.target.value)}/></label>
     {previous && (previous>=day?<p>یک تاریخ قبل از روز دفتر انتخاب کن.</p>:earlier.isError?<p role="alert">خواندن عکس قبلی انجام نشد.</p>:earlier.isPending?<p>در حال خواندن…</p>:
       <div className="gym-nutrients">{column(previous,earlier.data,first,setFirst)}{column(day,photos,second,setSecond)}</div>)}
@@ -63,6 +74,14 @@ function DeviceLog({scope}:{scope:string}){
   const [issue,setIssue]=useState('');
   const queryKey=['device-notebook',scope,day];
   const client=useQueryClient();
+  // Read only distinct index keys, never blobs from other days.
+  const dates=useQuery({
+    queryKey:['device-notebook',scope,'days'],enabled:open,gcTime:0,
+    queryFn:async()=>{
+      const keys=await db.entries.where('[scope+day]').between([scope,''],[scope,'\uffff']).reverse().uniqueKeys();
+      return keys.flatMap(key=>Array.isArray(key)&&typeof key[1]==='string'&&Number.isFinite(Date.parse(key[1]+'T00:00:00Z'))?[key[1]]:[]);
+    },
+  });
   const rows=useQuery({queryKey,enabled:open,queryFn:()=>db.entries.where('[scope+day]').equals([scope,day]).toArray(),gcTime:0});
   // IndexedDB writes must complete even while the browser is offline.
   const change=useMutation({networkMode:'always',mutationFn:async (value:Entry|string)=>{
@@ -113,6 +132,10 @@ function DeviceLog({scope}:{scope:string}){
       <input aria-label="تاریخ دفتر" type="date" disabled={change.isPending} value={day} onChange={e=>setDay(e.target.value)}/>
       <button type="button" disabled={change.isPending} onClick={()=>{setPhoto(!photo);setIssue('');setIcon('');}}>{photo?'ثبت خوراک':'ثبت عکس پیشرفت'}</button>
     </div>
+    <div className="atlas-fields">
+      <RecordedDays days={dates.data??[]} label="روزهای ثبت‌شده" value={day} onSelect={setDay} disabled={change.isPending}/>
+      {dates.isError&&<button type="button" onClick={()=>void dates.refetch()}>تلاش دوباره برای خواندن روزها</button>}
+    </div>
     {rows.isSuccess&&<section aria-label="خلاصهٔ تغذیه" aria-live="polite">
       <h3>مجموع روز</h3>
       <dl className="diary-totals">{fields.map((field,i)=>
@@ -131,7 +154,7 @@ function DeviceLog({scope}:{scope:string}){
       <button disabled={change.isPending||!day}>ذخیره در دفتر</button>
     </form>
     {(issue||rows.isError||change.isError)&&<p role="alert">{issue||'دسترسی به دفتر انجام نشد.'}</p>}
-    <PhotoCompare key={day} scope={scope} day={day} current={entries}/>
+    <PhotoCompare days={dates.data??[]} key={day} scope={scope} day={day} current={entries}/>
     {entries.map(row=><article key={row.id} className="pace-training-panel">
       <strong>{row.title}</strong>
       {row.image&&<Picture file={row.image}/>}
