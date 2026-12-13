@@ -65,3 +65,6 @@ The user explicitly requested GymMane-style navigation, quicker data loading and
 - #46 released via Pages 49137313319. Three workout links, programs, progress and profile returned 200. Additional synthetic Chromium production checks passed at 175 ms latency and 350 kB/s download on phone and desktop: sign out, guest isolation, synthetic session re-entry, direct third day. The unbundled dev run exceeded its navigation timeout. No live credentials used.
 - Restore even-odd rendering from GymMane's exercise_art.dart for all 473 posters and pose sequences. Keep CC BY-SA credits and existing exact-match media priority. Assisted pull-up has three distinct frames. The browser test checks filled area, stage selection and poster markup.
 - Use a static dashboard URL without account identifiers, retain both legacy guest paths, and link routine cards directly to the Pages directory with a trailing slash. No private dashboard files generated.
+
+## Gymrez palette
+Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces and pale mint for detailed exercise contours. Keep routine-first layout and existing exercise credits.
