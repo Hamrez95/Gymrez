@@ -1,3 +1,5 @@
+import { PosePlayer } from './MovementAtlas';
+import { findArt } from './atlas';
 import { useId, useRef, useState } from 'react';
 import { motion, useInView, useReducedMotion } from 'motion/react';
 import { AnatomicalDemo } from './AnatomicalDemo';
@@ -35,6 +37,8 @@ const patterns = {
 export function ExerciseDemo({ exercise }: { exercise: Exercise }) {
   const media = exerciseMedia(exercise.label);
   if (media) return <AnatomicalDemo media={media} name={exercise.name} />;
+  const art = findArt(exercise.label);
+  if (art) return <PosePlayer key={art} id={art} />;
   return <>
     <SchematicDemo exercise={exercise} />
     <details className="pace-anatomy-example">

@@ -36,3 +36,6 @@ The user's reference now explicitly requires anatomical muscular characters with
 
 ## Persistent new-program character instruction
 The user confirmed the supplied anatomical figure as the permanent character/style for future training programs, not just a one-off machine-curl example. AGENTS.md and planning/EXERCISE_CHARACTER.md now require consistent identity, grayscale muscular body/black shorts/red active muscles, exact per-variant equipment and motion, and honest missing-media coverage. This documentation change does not claim additional animations or an automatic generation engine.
+
+## Movement atlas · 2026-12-13
+Training now includes 473 on-demand illustrations, keyword and equipment search, and exact-label playback. See EXERCISE_MEDIA.md for attribution, scope, limitations and the visual deviation. Production preview checks cover desktop and mobile, reduced motion and offline retrieval. Anatomical video coverage and full visual parity remain open.
