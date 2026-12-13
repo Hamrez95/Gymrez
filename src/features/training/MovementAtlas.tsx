@@ -1,3 +1,4 @@
+import {poseFrames} from './poseFrames';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useReducedMotion } from 'motion/react';
@@ -18,8 +19,8 @@ export function PosePlayer({ id }: { id:string }) {
     queryKey:['public-pose',id], staleTime:Infinity, retry:false,
     queryFn:async ({signal}) => {
       const result = await fetch(root + id + '.txt',{signal});
-      const parts = (await result.text()).trim().split(/\r?\n/);
-      if (!result.ok || ![2,3].includes(parts.length) || !parts.every(p => /^[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE+., -]+$/.test(p))) throw Error('Invalid pose');
+      const parts=result.ok ? poseFrames(await result.text()) : undefined;
+      if(!parts) throw Error('Invalid pose');
       return parts;
     },
   });
