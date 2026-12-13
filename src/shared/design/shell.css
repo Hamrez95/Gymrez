@@ -403,7 +403,7 @@
 .pace-personal-profile .pace-avatar--hero { box-shadow:0 20px 70px #0003; }
 @media(prefers-reduced-motion:reduce) { .pace-button { transition:none; } .pace-button:not(:disabled):active { transform:none; } .pace-button-spinner { animation:none; border-style:dotted; } }
 .pace-install-bar,.pace-connection-banner { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.75rem; width:min(100% - 2rem,86rem); margin:.75rem auto; padding:.65rem 1rem; background:var(--pace-surface-raised); border:1px solid var(--pace-border-subtle); border-radius:.7rem; font-size:.85rem; }
-.pace-connection-banner { color:#ffcc81; }
+.pace-connection-banner { color:var(--pace-accent-soft); }
 /* Keep both people within a practical entry-page scroll on phones. */
 .pace-entry__intro h1,.pace-dashboard__intro h1 { font-weight:800; }
 .pace-entry__profiles { grid-template-columns:repeat(2,minmax(0,1fr)); }

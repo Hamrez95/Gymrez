@@ -66,6 +66,9 @@ The user explicitly requested GymMane-style navigation, quicker data loading and
 - Restore even-odd rendering from GymMane's exercise_art.dart for all 473 posters and pose sequences. Keep CC BY-SA credits and existing exact-match media priority. Assisted pull-up has three distinct frames. The browser test checks filled area, stage selection and poster markup.
 - Use a static dashboard URL without account identifiers, retain both legacy guest paths, and link routine cards directly to the Pages directory with a trailing slash. No private dashboard files generated.
 
+## Gymrez palette
+Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces and pale mint for detailed exercise contours. Keep routine-first layout and existing exercise credits.
+
 ## 2026-12-13 — device photo validation
 - Main de1c372 passed Quality and Pages 49137964602. Root responded HTTP 200. Preserve the routine-first mobile layout from #44 over the old PACE reference.
 - Decode photo files before IndexedDB insertion. Reject corrupt content offline while retaining the caption for retry. The device-check regression uses a synthetic invalid PNG and valid replacement. No cloud photo upload or change to RLS.

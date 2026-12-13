@@ -23,5 +23,5 @@ for (const id of JSON.parse(readFileSync('src/features/training/atlas.json','utf
   if(!/^[a-z0-9-]+$/.test(id)) throw Error('Invalid pose id');
   const path=readFileSync('public/atlas/'+id+'.txt','utf8').trim().split(/\r?\n/)[0];
   if(!/^[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE+., -]+$/.test(path)) throw Error('Invalid path '+id);
-  writeFileSync(target+'poses/'+id+'.svg','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>GymMane / Workout Guide / Everkinetic / Open Exercise Art, CC BY-SA 4.0, tinted first frame. See ../../atlas/credits.txt</title><path fill-rule="evenodd" fill="#f3cfb6" d="'+path+'"/></svg>');
+  writeFileSync(target+'poses/'+id+'.svg','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>GymMane / Workout Guide / Everkinetic / Open Exercise Art, CC BY-SA 4.0, tinted first frame. See ../../atlas/credits.txt</title><path fill-rule="evenodd" fill="#40e0c0" d="'+path+'"/></svg>');
 }
