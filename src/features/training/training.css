@@ -122,3 +122,7 @@
 .pace-anatomy-example { margin-block:1rem; border:1px solid var(--pace-border-subtle); border-radius:.7rem; padding:.7rem; }
 .pace-anatomy-example summary { cursor:pointer; min-height:44px; padding-block:.6rem; }
 .pace-anatomy-example > p { font-size:.85rem; }
+
+.pulse-swap {display:grid;gap:.45rem;margin-block-end:.8rem;padding:.75rem;border-radius:1rem;background:var(--pace-surface-raised)}
+.pulse-swap small {color:var(--pace-text-muted)}
+.pulse-swap button {white-space:normal;height:auto;min-height:44px;padding:.65rem;overflow-wrap:anywhere}

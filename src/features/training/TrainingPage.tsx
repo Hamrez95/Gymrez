@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { findArt } from './atlas';
+import { alternative, sessionDay } from './substitutions';
 import { starter } from './routine';
 import { Icon } from '../../shared/design/Icon';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -41,7 +42,15 @@ export function TrainingPage({ profileId }: { profileId: string }) {
   const current = builtIn || !imported?.training ? starter : imported;
   const plan = current?.training;
   const day = plan?.days[requestedDay] ? requestedDay : 0;
-  const selected = plan?.days[day] ?? plan?.days[0];
+  const source = plan?.days[day] ?? plan?.days[0];
+  const [swaps,setSwaps]=useState<Record<string,number[]>>({});
+  const slot=JSON.stringify([profileId,day]);
+  const indices=swaps[slot]??[];
+  const selected=current===starter && source ? sessionDay(source,indices) : source;
+  const position=source?.exercises[focus]?focus:0;
+  const original=source?.exercises[position];
+  const option=current===starter && original ? alternative(original) : undefined;
+  const replaced=indices.includes(position);
   const exercise = selected?.exercises[focus] ?? selected?.exercises[0];
   const active = workouts.data?.active;
   const preview = params.has('day') && params.get('preview') === '1';
@@ -63,6 +72,7 @@ export function TrainingPage({ profileId }: { profileId: string }) {
       await action();
       setSavedAction(Date.now());
       if(!active) {
+        setSwaps({});
         setParams(prev=>{prev.delete('preview');return prev;},{replace:true});
         window.scrollTo({top:0});
       }
@@ -107,7 +117,7 @@ export function TrainingPage({ profileId }: { profileId: string }) {
               {selected.exercises.map((item, i) => <li key={item.name}>
                 <button aria-pressed={i === focus} onClick={() => {setFocus(i);if(matchMedia('(max-width: 760px)').matches) document.getElementById('pulse-demo')?.scrollIntoView({block:'start'});}} type="button">
                   <span className="pulse-thumb">{findArt(item.label)?<img alt="" loading="lazy" width="50" height="50" src={import.meta.env.BASE_URL+'illustrations/poses/'+findArt(item.label)+'.svg'}/>:<Icon name="dumbbell"/>}</span>
-                  <strong>{item.name}</strong>
+                  <strong>{item.name}{current===starter && indices.includes(i) && <small> · جایگزین</small>}</strong>
                   <small>{number(item.sets)} {item.unit === 'seconds' ? 'نوبت' : 'ست'} · {item.target}</small>
                   {item.group && <bdi className="pace-exercise-group">{item.group}</bdi>}
                 </button>
@@ -117,6 +127,12 @@ export function TrainingPage({ profileId }: { profileId: string }) {
           </div>
           <div id="pulse-demo"><AnimatePresence mode="wait" initial={false}>
             <motion.div className="pace-training-panel pace-inspector" key={exercise.label} initial={reduce ? false : { opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={reduce ? undefined : { opacity: 0 }} transition={{ duration: 0.16 }}>
+              {!active && option && original && <div className="pulse-swap">
+                <small>فقط برای این جلسه · انتخاب با شروع تمرین ذخیره می‌شود</small>
+                <Button disabled={busy} variant="secondary" onClick={()=>setSwaps(prev=>({...prev,[slot]:replaced?indices.filter(i=>i!==position):[...indices,position]}))}>
+                  {replaced?'بازگرداندن '+original.name:'جایگزینی با '+option.name}
+                </Button>
+              </div>}
               <ExerciseDetails exercise={exercise} />
             </motion.div>
           </AnimatePresence><a className="pulse-back" href="#pulse-list">بازگشت به فهرست ↑</a></div>
