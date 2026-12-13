@@ -210,3 +210,27 @@ test('invalid HTTP 200 pose can be retried and the corrected frames survive offl
   await context.setOffline(true);
   expect(await read()).toEqual(valid);
 });
+
+test('only verified public food and medal art survives a disconnect',async({page,context},info)=>{
+  test.skip(info.project.name!=='pwa-offline','Requires the built service worker');
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+  await page.evaluate(async()=>{
+    await navigator.serviceWorker.ready;
+    if(!navigator.serviceWorker.controller) await new Promise<void>(resolve=>navigator.serviceWorker.addEventListener('controllerchange',()=>resolve(),{once:true}));
+  });
+  const food='/illustrations/food/apple.webp';
+  const medal='/illustrations/badges/firstWorkout.webp';
+  const read=(path:string)=>page.evaluate(async url=>(await (await fetch(url,{cache:'no-store'})).arrayBuffer()).byteLength,path);
+  await context.route('**'+food,route=>route.fulfill({status:200,contentType:'image/webp',body:'bad'}),{times:1});
+  expect(await read(food)).toBe(3);
+  const bytes=await read(food);
+  expect(bytes).toBeGreaterThan(100);
+  const badge=await read(medal);
+  expect(badge).toBeGreaterThan(100);
+  await read(food+'?test=1');
+  expect(await page.evaluate(async url=>Boolean(await caches.match(url)),food+'?test=1')).toBe(false);
+  await context.setOffline(true);
+  expect(await read(food)).toBe(bytes);
+  expect(await read(medal)).toBe(badge);
+});
