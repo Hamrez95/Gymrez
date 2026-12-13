@@ -45,3 +45,5 @@ Feature branch only. No schema or private data changes. Browser evidence in evid
 PR #41 merged after green Quality 92. The subsequent expansion includes a device-local notebook and a separate verified image collection. Cloud photo synchronization and smartwatch delivery remain open.
 
 Local comparison view added for two dated notebook photos. No cloud migration or data export.
+
+Routine-first refresh: user-directed GymMane styling supersedes PACE dashboard and player layout. Guest previews use the built-in template without importing any private record. The template is generic public exercise data.

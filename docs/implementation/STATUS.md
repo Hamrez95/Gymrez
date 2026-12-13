@@ -52,3 +52,6 @@ Remaining work for the ongoing goal:
 
 ## Photo comparison
 Open the device notebook on a date with a picture and select an earlier date. Photos use separate user, household and profile keys. Multiple photos on either day can be selected. No automatic uploads. Protected cloud migration and Wear OS verification remain open.
+
+## Routine-first home and workout refresh
+The user explicitly requested GymMane-style navigation, quicker data loading and direct access to the three-day routine. This overrides PACE sheet parity where the two designs conflict. The home now shows a weekly summary, a suggested session, a three-card routine deck and shortcuts. Programs includes the five-week template without a personal PDF or measurements. The workout route supports /workout?plan=three&day=0&preview=1 through day=2. Starting still requires a successful workout read and writes an immutable snapshot. The current imported plan takes priority on home. Unfinished sessions can be resumed separately. Local commit UI reads the saved device snapshot while the outbox syncs. Route chunks load independently. Public SVG posters derive from the original CC BY-SA artwork. Cloud and guest histories are still separate.

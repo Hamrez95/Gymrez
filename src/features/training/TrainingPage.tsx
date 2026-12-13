@@ -4,9 +4,12 @@ import { MovementAtlas } from './MovementAtlas';
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { findArt } from './atlas';
+import { starter } from './routine';
+import { Icon } from '../../shared/design/Icon';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Button, SegmentProgress } from '../../shared/design/components';
-import { archiveKey, cancelEmptyWorkout, readArchive, readWorkouts, startWorkout, updateWorkout, workoutKey } from '../programs/localProgramArchive';
+import { archiveKey, cancelEmptyWorkout, readArchive, readWorkouts, readSavedWorkouts, startWorkout, updateWorkout, workoutKey } from '../programs/localProgramArchive';
 import { ExerciseDemo } from './ExerciseDemo';
 import { previousPerformance } from './workoutAnalytics';
 import { SuccessMark } from '../../shared/design/SuccessMark';
@@ -27,16 +30,29 @@ export function TrainingPage({ profileId }: { profileId: string }) {
   const archive = useQuery({ queryKey: archiveKey(profileId), queryFn: () => readArchive(profileId) });
   const workouts = useQuery({ queryKey: workoutKey(profileId), queryFn: () => readWorkouts(profileId) });
   const queryClient = useQueryClient();
-  const [day, setDay] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const { hash } = useLocation();
+  const requestedDay = Number(params.get('day') ?? 0);
+  const builtIn = params.get('plan') === 'three';
   const [focus, setFocus] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const current = archive.data?.documents.find(item => item.id === archive.data?.currentId);
+  const imported = archive.data?.documents.find(item => item.id === archive.data?.currentId);
+  const current = builtIn || !imported?.training ? starter : imported;
   const plan = current?.training;
+  const day = plan?.days[requestedDay] ? requestedDay : 0;
   const selected = plan?.days[day] ?? plan?.days[0];
   const exercise = selected?.exercises[focus] ?? selected?.exercises[0];
   const active = workouts.data?.active;
+  const preview = params.has('day') && params.get('preview') === '1';
   const reduce = useReducedMotion();
+
+  useEffect(()=>{
+    if(!hash || workouts.isPending) return;
+    const target = document.getElementById(hash.slice(1));
+    if(target instanceof HTMLDetailsElement) target.open=true;
+    target?.scrollIntoView({block:'start'});
+  },[hash,workouts.isPending,active?.id]);
 
   async function commit(action: () => Promise<unknown>) {
     setBusy(true);
@@ -46,8 +62,14 @@ export function TrainingPage({ profileId }: { profileId: string }) {
       const finishing = Boolean(active?.sets.length);
       await action();
       setSavedAction(Date.now());
+      if(!active) {
+        setParams(prev=>{prev.delete('preview');return prev;},{replace:true});
+        window.scrollTo({top:0});
+      }
       if (finishing && active) setFinishedId(active.id);
-      await queryClient.invalidateQueries({ queryKey: workoutKey(profileId) });
+      const key = workoutKey(profileId);
+      await queryClient.cancelQueries({ queryKey:key });
+      queryClient.setQueryData(key,await readSavedWorkouts(profileId));
     } catch (cause) {
       await queryClient.invalidateQueries({ queryKey: workoutKey(profileId) });
       setError(cause instanceof Error ? cause.message : 'ذخیرهٔ جلسه ممکن نبود.');
@@ -56,41 +78,54 @@ export function TrainingPage({ profileId }: { profileId: string }) {
     }
   }
 
+  if(!builtIn && !active && (archive.isPending || workouts.isPending) && !hash) {
+    return <section className="pace-training"><h1>تمرین من</h1>
+      <div role="status" className="pulse-loading">در حال بازیابی برنامه و جلسهٔ قبلی…</div>
+      <Link className="pulse-extra" to="/workout?plan=three&day=0&preview=1">دیدن برنامهٔ سه‌روزه بدون انتظار ←</Link>
+    </section>;
+  }
   return <section className="pace-training">
-    <header className="pace-training-hero pace-training-hero--personal"><div><h1>تمرین من</h1>{current && <p>{current.title}{plan && <> · {number(plan.weeks)} هفته</>}</p>}</div>{activeProfile && <ProfileAvatar profile={activeProfile} hero />}</header>
-    {!active && <MovementAtlas key={profileId} />}
+    <header className="pace-training-hero pace-training-hero--personal"><div><h1>تمرین من</h1>{current && <p>{active && !preview ? active.day.title : current.title}{!active && current!==starter && plan && <> · {number(plan.weeks)} هفته</>}</p>}</div>{activeProfile && <ProfileAvatar profile={activeProfile} hero />}</header>
+
     {error && <p role="alert">{error}</p>}
-    {(archive.isError || workouts.isError) && <p role="alert">دریافت داده‌ها انجام نشد. اتصال را بررسی کن.</p>}
+    {(archive.isError || workouts.isError) && <p role="alert">بخشی از داده‌ها دریافت نشد. <button onClick={()=>{void archive.refetch();void workouts.refetch();}}>تلاش دوباره ↻</button></p>}
     {!active && workouts.data?.history.find(record => record.id === finishedId) && <motion.div className="pace-workout-success" role="status" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}><SuccessMark /><div><strong>تمرینت ثبت شد</strong><p>جزئیات در سابقهٔ دستگاه قرار گرفت. وضعیت ارسال به سرور در بخش همگام‌سازی است.</p></div></motion.div>}
-    {active ? <WorkoutPlayer key={active.id} workout={active} history={workouts.data?.history ?? []} savedAction={savedAction} busy={busy} commit={commit} /> :
+    {active && !preview ? <WorkoutPlayer key={active.id} workout={active} history={workouts.data?.history ?? []} savedAction={savedAction} busy={busy} commit={commit} /> :
       selected && plan && current && exercise ? <>
         <div className="pace-workout-tabs" role="group" aria-label="انتخاب جلسه">
-          {plan.days.map((option, i) => <Button key={option.title} variant={day === i ? 'primary' : 'secondary'} aria-pressed={day === i} onClick={() => { setDay(i); setFocus(0); }}>{option.title}</Button>)}
+          {plan.days.map((option, i) => <Button key={option.title} variant={day === i ? 'primary' : 'secondary'} aria-pressed={day === i} onClick={() => { setParams(prev=>{prev.set('day',String(i));return prev;},{replace:true}); setFocus(0); }}><span>{current.id===starter.id?['شنبه','دوشنبه','چهارشنبه'][i]:option.title}</span></Button>)}
         </div>
-        <div className="pace-training-grid">
+        <div className="pulse-start">
+          <div><h2>{selected.title}</h2><small>{number(selected.exercises.length)} حرکت · {number(trainingTasks(selected).length)} نوبت {current.id===starter.id?' · ۹۰ دقیقه':''}</small></div>
+          {active ? <Link className="pace-button pace-button--primary" to="/workout">ادامهٔ تمرین</Link> : <Button disabled={!workouts.isSuccess || (!builtIn && archive.isPending)} loading={busy} onClick={() => void commit(() => startWorkout(profileId, current.id, selected))}><span aria-hidden="true">▶</span> شروع تمرین</Button>}
+        </div>
+        {workouts.isPending && <p role="status">بررسی جلسهٔ ناتمام…</p>}
+        <div className="pace-training-grid pulse-preview">
           <div className="pace-training-panel">
             <details><summary>گرم‌کردن</summary><p>{selected.warmup}</p></details>
-            <ol className="pace-exercise-list">
+            <ol id="pulse-list" className="pace-exercise-list">
               {selected.exercises.map((item, i) => <li key={item.name}>
-                <button aria-pressed={i === focus} onClick={() => setFocus(i)} type="button">
+                <button aria-pressed={i === focus} onClick={() => {setFocus(i);if(matchMedia('(max-width: 760px)').matches) document.getElementById('pulse-demo')?.scrollIntoView({block:'start'});}} type="button">
+                  <span className="pulse-thumb">{findArt(item.label)?<img alt="" loading="lazy" width="50" height="50" src={import.meta.env.BASE_URL+'illustrations/poses/'+findArt(item.label)+'.svg'}/>:<Icon name="dumbbell"/>}</span>
                   <strong>{item.name}</strong>
                   <small>{number(item.sets)} {item.unit === 'seconds' ? 'نوبت' : 'ست'} · {item.target}</small>
                   {item.group && <bdi className="pace-exercise-group">{item.group}</bdi>}
                 </button>
               </li>)}
             </ol>
-            <Button className="pace-wide" loading={busy} onClick={() => void commit(() => startWorkout(profileId, current.id, selected))}>شروع تمرین</Button>
+
           </div>
-          <AnimatePresence mode="wait" initial={false}>
+          <div id="pulse-demo"><AnimatePresence mode="wait" initial={false}>
             <motion.div className="pace-training-panel pace-inspector" key={exercise.label} initial={reduce ? false : { opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={reduce ? undefined : { opacity: 0 }} transition={{ duration: 0.16 }}>
               <ExerciseDetails exercise={exercise} />
             </motion.div>
-          </AnimatePresence>
+          </AnimatePresence><a className="pulse-back" href="#pulse-list">بازگشت به فهرست ↑</a></div>
         </div>
         {plan.guide.length > 0 && <details className="pace-training-panel"><summary>راهنمای اجرای برنامه</summary><ul>{plan.guide.map(step => <li key={step}>{step}</li>)}</ul></details>}
-      </> : archive.isSuccess && workouts.isSuccess && <div className="pace-training-panel"><p>برای شروع، بستهٔ برنامه شامل جلسه‌ها و حرکت‌ها را وارد کن.</p><Link to="/programs">رفتن به برنامه‌ها</Link></div>}
+      </> : archive.isSuccess && workouts.isSuccess && <div className="pace-training-panel"><p>برنامه‌ای برای نمایش وجود ندارد.</p><Link to="/programs">رفتن به برنامه‌ها</Link></div>}
+    <MovementAtlas key={profileId} />
     <LoadTools />
-    {!active && <Notebook />}
+    <Notebook />
     {workouts.isSuccess && <Awards history={workouts.data.history} />}
     <section className="pace-training-panel" aria-labelledby="gymrez-training-history">
       <h2 id="gymrez-training-history">سابقهٔ تمرین</h2>
@@ -169,12 +204,13 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
     void commit(() => updateWorkout(workout, { sets: [...workout.sets, logged], restUntil: nextRest, restPaused: undefined, restDuration: task.exercise.rest }));
   }
 
-  return <div className="pace-training-grid">
+  return <div className="pace-training-grid pulse-live">
     <div className="pace-training-panel">
-      <h2>{workout.day.title}</h2>
+      <h2><Icon name="dumbbell"/> {workout.day.title}</h2>
       {savedAction > 0 && <motion.p key={savedAction} className="pace-save-confirmation" role="status" initial={reduce ? false : { opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}><span aria-hidden="true">✓</span> تغییرات ذخیره شد</motion.p>}
       <p>{number(workout.sets.length)} از {number(tasks.length)} ست و نوبت ثبت شده</p>
       <SegmentProgress label="پیشرفت جلسه" value={workout.sets.length} max={tasks.length} />
+      {task && <div className="pulse-now">{findArt(task.exercise.label)&&<img className="pulse-mini" src={import.meta.env.BASE_URL+'illustrations/poses/'+findArt(task.exercise.label)+'.svg'} alt="" width="62" height="62"/>}<strong>{task.exercise.name}</strong><span>ست {number(task.round)} از {number(task.exercise.sets)} · {task.exercise.target}</span></div>}
       {rest > 0 && <div className="pace-rest-panel"><p>استراحت</p>
         <motion.strong key={rest} initial={reduce ? false : { opacity: 0.7 }} animate={{ opacity: 1 }} role="timer">
           <bdi>{number(Math.floor(rest / 60)).padStart(2, '۰')}:{number(rest % 60).padStart(2, '۰')}</bdi>
@@ -187,11 +223,11 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
         </div>
       </div>}
       {task && <form className="pace-log-form" key={[workout.sets.length, previous?.amount, previous?.weight].join(':')} onSubmit={save}>
-        <h3>ست {number(task.round)} · {task.exercise.name}</h3>
+
         {previous && <p className="pace-previous-set">آخرین عملکرد ثبت‌شده: {number(previous.amount)} {task.exercise.unit === 'seconds' ? 'ثانیه' : 'تکرار'}{previous.weight !== undefined && <> × {number(previous.weight)} کیلوگرم</>}</p>}
-        <label>{task.exercise.unit === 'seconds' ? 'زمان (ثانیه)' : 'تکرار'}<input name="amount" defaultValue={previous?.amount} type="number" min="1" max={task.exercise.unit === 'seconds' ? 7200 : 500} required inputMode="numeric" /></label>
+        <Counter label={task.exercise.unit==='seconds'?'زمان (ثانیه)':'تکرار'} name="amount" value={previous?.amount} />
         {task.exercise.unit === 'reps' && <>
-          <label>وزنه (کیلوگرم)<input name="weight" defaultValue={previous?.weight} type="number" min="0" max="1000" step="0.1" inputMode="decimal" /></label>
+          <Counter label="وزنه (کیلوگرم)" name="weight" value={previous?.weight} />
           <label>تکرار مانده (RIR)<input name="rir" type="number" min="0" max="10" inputMode="numeric" /></label>
         </>}
         <Button type="submit" disabled={rest > 0} loading={busy}>ثبت ست</Button>
@@ -200,5 +236,21 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
         : <Button variant="quiet" disabled={busy} onClick={() => void commit(() => cancelEmptyWorkout(workout))}>لغو جلسه</Button>}
     </div>
     {task && <motion.div key={task.exercise.label} className="pace-training-panel" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .18 }}><ExerciseDetails exercise={task.exercise} /></motion.div>}
+  </div>;
+}
+
+function Counter({label,name,value}:{label:string;name:string;value?:number}){
+  const weight=name==='weight';
+  const min=weight?0:1;
+  const max=weight?1000:label==='تکرار'?500:7200;
+  const [raw,setRaw]=useState(value?.toString()??'');
+  function adjust(sign:number){
+    const step=weight?2.5:max===7200?15:1;
+    setRaw(String(Math.min(max,Math.max(min,Math.round((Number(raw)+step*sign)*10)/10))));
+  }
+  return <div className="pulse-counter"><label htmlFor={'pulse-'+name}>{label}</label>
+    <div dir="ltr"><button type="button" aria-label={'کاهش '+label} onClick={()=>adjust(-1)}>−</button>
+    <input id={'pulse-'+name} name={name} type="number" min={min} max={max} step={weight?0.1:1} required={!weight} inputMode={weight?'decimal':'numeric'} value={raw} onChange={event=>setRaw(event.target.value)}/>
+    <button type="button" aria-label={'افزایش '+label} onClick={()=>adjust(1)}>+</button></div>
   </div>;
 }

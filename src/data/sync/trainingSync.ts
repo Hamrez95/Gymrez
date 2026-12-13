@@ -36,6 +36,11 @@ async function cachedRead<T>(scope: Scope, kind: string, read: () => Promise<T>,
   }
 }
 
+export async function savedWorkouts(scope:Scope) {
+  const cached=await syncDb.cache.get(cacheKey(scope,'workouts'));
+  return cached ? cached.value as Workouts : syncReadWorkouts(scope);
+}
+
 export const syncReadArchive = (scope: Scope) => cachedRead(scope, 'archive', () => cloudReadArchive(scope));
 export const syncReadMeasurements = (scope: Scope) => cachedRead(scope, 'measurements', () => cloudReadMeasurements(scope), async remote => {
   const entries = [...remote];

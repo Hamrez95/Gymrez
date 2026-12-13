@@ -2,7 +2,7 @@ import Dexie, { type EntityTable, type Table } from 'dexie';
 import { z } from 'zod';
 import { supabaseClient } from '../../data/supabase/client';
 import { cloudScope, cloudImportDocument, cloudSelectProgram, cloudSaveMeasurement } from '../../data/supabase/trainingRepository';
-import { syncReadArchive, syncReadMeasurements, syncReadWorkouts, syncStartWorkout, syncUpdateWorkout, syncCancelWorkout, syncSaveMeasurement } from '../../data/sync/trainingSync';
+import { savedWorkouts, syncReadArchive, syncReadMeasurements, syncReadWorkouts, syncStartWorkout, syncUpdateWorkout, syncCancelWorkout, syncSaveMeasurement } from '../../data/sync/trainingSync';
 import { measurementSchema, trainingSchema, type Measurement, type TrainingPlan, type Workout } from '../training/trainingModel';
 
 export type ProgramDocument = {
@@ -176,9 +176,17 @@ export async function saveMeasurement(profileId: string, entry: Measurement) {
   return db.measurements.add({ ...measurementSchema.parse(entry), profileId });
 }
 
+export async function readSavedWorkouts(profileId:string){
+  const scope=await cloudScope(profileId);
+  return scope ? savedWorkouts(scope) : readGuestWorkouts(profileId);
+}
+
 export async function readWorkouts(profileId: string) {
   const scope = await cloudScope(profileId);
   if (scope) return syncReadWorkouts(scope);
+  return readGuestWorkouts(profileId);
+}
+async function readGuestWorkouts(profileId:string){
   const [records, selection] = await Promise.all([
     db.workouts.where('profileId').equals(profileId).toArray(),
     db.activeWorkouts.get(profileId),

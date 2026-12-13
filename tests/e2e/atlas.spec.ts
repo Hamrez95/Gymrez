@@ -9,11 +9,11 @@ test('browse illustrated movements without autoplay under reduced motion',async 
   await page.getByLabel('جستجوی حرکت').fill('پرس سینه');
   await page.getByLabel('تجهیزات در نام حرکت').selectOption('dumbbell');
   await page.getByRole('button',{name:'dumbbell bench press',exact:true}).click();
-  await expect(page.locator('.atlas-player svg path')).toHaveCount(1);
-  await page.getByText('مرحله ۲',{exact:true}).click();
+  await expect(bank.locator('.atlas-player svg path')).toHaveCount(1);
+  await bank.getByText('مرحله ۲',{exact:true}).click();
   await bank.screenshot({path:info.outputPath('atlas.png')});
-  await page.getByRole('button',{name:'پخش',exact:true}).click();
-  await expect(page.locator('.atlas-player animate').first()).toBeAttached();
+  await bank.getByRole('button',{name:'پخش',exact:true}).click();
+  await expect(bank.locator('.atlas-player animate').first()).toBeAttached();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 

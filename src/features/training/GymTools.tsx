@@ -14,7 +14,7 @@ export function Awards({ history }: {history: Workout[]}) {
     ...[10,50,100,500].map(n=>['hours'+n,n,'ساعت',Math.floor(stats.minutes/60)] as [string,number,string,number]),
     ...[1,10,100,1000].map(n=>[n===1?'tonne1':'tonnes'+n,n,'تن حجم تمرین',Math.floor(stats.volume/1000)] as [string,number,string,number]),
   ];
-  return <details className="pace-training-panel"><summary>مدال‌های من · {number(goals.filter(([,goal,,value])=>value>=goal).length)} از {number(goals.length)}</summary>
+  return <details id="awards" className="pace-training-panel"><summary>مدال‌های من · {number(goals.filter(([,goal,,value])=>value>=goal).length)} از {number(goals.length)}</summary>
     <div className="gym-awards">{goals.map(([key,target,unit,value])=><figure key={key}>
       <img loading="lazy" alt={value>=target?'کسب شده':'قفل'} src={root+'badges/'+key+(value>=target?'':'_off')+'.webp'}/>
       <figcaption>{number(target)} {unit}</figcaption>

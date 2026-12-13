@@ -24,12 +24,12 @@ self.addEventListener('fetch', event => {
  if(url.origin !== self.location.origin) return;
  if(event.request.mode === 'navigate') {
   event.respondWith(fetch(event.request).then(response => response.ok ? response : cachedShell()).catch(cachedShell));
- } else if(url.pathname.startsWith(BASE+'atlas/') && /^[a-z0-9-]+[.]txt$/.test(url.pathname.slice((BASE+'atlas/').length)) && !url.search) {
+ } else if(url.pathname.startsWith(BASE) && !url.search && /^(atlas\\/[a-z0-9-]+[.]txt|illustrations\\/(poses\\/[a-z0-9-]+[.]svg|img\\/runner[.]png))$/.test(url.pathname.slice(BASE.length))) {
   event.respondWith(caches.open(CACHE).then(async cache => {
     const hit = await cache.match(event.request);
     if(hit) return hit;
     const response = await fetch(event.request);
-    if(response.ok && response.headers.get('content-type')?.startsWith('text/plain')) {
+    if(response.ok && ['text/plain','image/svg+xml','image/png'].includes(response.headers.get('content-type')?.split(';')[0]??'')) {
       await cache.put(event.request,response.clone()).catch(() => {});
     }
     return response;

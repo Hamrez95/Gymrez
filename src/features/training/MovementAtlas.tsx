@@ -58,7 +58,7 @@ export function MovementAtlas() {
     setGear('');
   }
   const current = results.find(item => item.id === selected) ?? results[0];
-  return <details className="pace-training-panel atlas" onToggle={e => setOpen(e.currentTarget.open)}>
+  return <details id="atlas" className="pace-training-panel atlas" onToggle={e => setOpen(e.currentTarget.open)}>
     <summary>بانک حرکات · {faNumber.format(catalog.length)} تصویر آموزشی</summary>
     {open && <>
       <details className="atlas-map">
