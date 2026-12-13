@@ -1,0 +1,352 @@
+{
+  "weeks": 5,
+  "guide": [
+    "شنبه، دوشنبه و چهارشنبه یا سه روز غیرمتوالی. سقف ۹۰ دقیقه با گرم‌کردن و هوازی. زمان‌های استراحت بر حسب ثانیه‌اند.",
+    "هفتهٔ ۱ با ۳ تکرار ذخیره شروع کن. اگر چند هفته وقفه داشتی، یک ست از حرکات سه و چهارستی کم کن.",
+    "هفتهٔ ۲ و ۳ با ۲ تکرار ذخیره، در هر جلسه یک تکرار تمیز به یکی از ست‌ها اضافه کن.",
+    "هفتهٔ ۴ با ۱ تا ۲ تکرار ذخیره. وقتی همهٔ ست‌ها به سقف رسیدند، دفعهٔ بعد کوچک‌ترین افزایش وزنه را اعمال کن.",
+    "هفتهٔ ۵ با همان تعداد ست، وزنهٔ سبک‌تر و حداقل ۴ تکرار ذخیره. هوازی یکنواخت باشد.",
+    "دو حرکت سوپرست را به‌ترتیب بزن. اگر وسیله آزاد نبود، جداگانه با ۶۰ تا ۷۵ ثانیه استراحت اجرا کن.",
+    "تکرار ذخیره یعنی چند تکرار دیگر با فرم درست می‌توانستی بزنی. در صورت درد تیز حرکت را قطع کن.",
+    "اگر زمان کم بود هوازی را به ۵ دقیقه برسان و استراحت حرکات اصلی را حفظ کن."
+  ],
+  "days": [
+    {
+      "title": "A · بالاسینه و عرض پشت",
+      "warmup": "۸ دقیقه • ۴ دقیقه هوازی آرام، چرخش نرم شانه و دو ست افزایشی سبک برای پرس. پیش از پرس پا یک ست سبک بزن.",
+      "exercises": [
+        {
+          "name": "پرس بالاسینه دمبل",
+          "label": "Incline dumbbell press",
+          "sets": 4,
+          "target": "۶–۸ / ۸–۱۰",
+          "rest": 150,
+          "muscles": [
+            "chest"
+          ],
+          "note": "ست اول ۶ تا ۸، سپس ۱۰٪ سبک‌تر برای سه ست ۸ تا ۱۰.",
+          "unit": "reps"
+        },
+        {
+          "name": "بارفیکس کمکی دستگاه",
+          "label": "Assisted pull up",
+          "sets": 4,
+          "target": "۶–۱۰",
+          "rest": 120,
+          "muscles": [
+            "lats",
+            "upperBack"
+          ],
+          "note": "بدون تاب. پس از چهار ستِ ۱۰تایی، کمک دستگاه را یک پله کم کن.",
+          "unit": "reps"
+        },
+        {
+          "name": "پرس پا",
+          "label": "Leg press",
+          "sets": 3,
+          "target": "۱۰–۱۲",
+          "rest": 120,
+          "muscles": [
+            "quads",
+            "glutes"
+          ],
+          "note": "دامنه را تا جایی ادامه بده که لگن به پشتی تکیه دارد.",
+          "unit": "reps"
+        },
+        {
+          "name": "پشت پا نشسته",
+          "label": "Seated leg curl",
+          "sets": 3,
+          "target": "۱۰–۱۴",
+          "rest": 75,
+          "muscles": [
+            "hamstrings"
+          ],
+          "note": "برگشت را دو ثانیه کنترل کن.",
+          "unit": "reps"
+        },
+        {
+          "name": "فلای معکوس دستگاه",
+          "label": "Reverse pec deck",
+          "sets": 3,
+          "target": "۱۲–۱۶",
+          "rest": 60,
+          "muscles": [
+            "rearDelt"
+          ],
+          "note": "دست‌ها را باز کن و شانه‌ها را بالا نکش.",
+          "unit": "reps"
+        },
+        {
+          "name": "جلو بازو چکشی دمبل",
+          "label": "Hammer curl",
+          "sets": 3,
+          "target": "۱۰–۱۲",
+          "rest": 15,
+          "muscles": [
+            "biceps",
+            "forearm"
+          ],
+          "note": "سوپرست ۱ • آرنج ثابت، سپس حرکت بعدی.",
+          "unit": "reps",
+          "group": "A1"
+        },
+        {
+          "name": "پشت بازو دمبل بالای سر",
+          "label": "Dumbbell overhead tricep extension",
+          "sets": 3,
+          "target": "۱۰–۱۴",
+          "rest": 75,
+          "muscles": [
+            "triceps"
+          ],
+          "note": "سوپرست ۲ • یک دمبل با دو دست، کمر ثابت.",
+          "unit": "reps",
+          "group": "A2"
+        },
+        {
+          "name": "راه رفتن روی شیب",
+          "label": "Treadmill incline walk",
+          "sets": 1,
+          "target": "600 ثانیه",
+          "rest": 0,
+          "muscles": [],
+          "note": "شیب و سرعتی انتخاب کن که بتوانی جملهٔ کامل بگویی.",
+          "unit": "seconds"
+        }
+      ]
+    },
+    {
+      "title": "B · زنجیرهٔ خلفی و سرشانه",
+      "warmup": "۹ دقیقه • ۴ دقیقه رکاب سبک، ۸ بار تمرین خم شدن از لگن بدون وزنه و دو ست سبک ددلیفت. برای پرس یک ست سبک بزن.",
+      "exercises": [
+        {
+          "name": "ددلیفت رومانیایی دمبل",
+          "label": "Dumbbell romanian deadlift",
+          "sets": 3,
+          "target": "۸–۱۰",
+          "rest": 150,
+          "muscles": [
+            "hamstrings",
+            "glutes"
+          ],
+          "note": "دمبل‌ها نزدیک پا، لگن عقب. قبل از گرد شدن کمر برگرد.",
+          "unit": "reps"
+        },
+        {
+          "name": "پرس سرشانه دستگاه",
+          "label": "Machine shoulder press",
+          "sets": 3,
+          "target": "۸–۱۱",
+          "rest": 120,
+          "muscles": [
+            "shoulder"
+          ],
+          "note": "پشت به پشتی، دستگیره‌ها کمی جلوتر از خط شانه.",
+          "unit": "reps"
+        },
+        {
+          "name": "قایقی نشسته",
+          "label": "Seated row",
+          "sets": 3,
+          "target": "۸–۱۲",
+          "rest": 105,
+          "muscles": [
+            "upperBack",
+            "lats"
+          ],
+          "note": "در انتهای کشش یک ثانیه مکث کن و تنه را عقب نده.",
+          "unit": "reps"
+        },
+        {
+          "name": "جلو پا دستگاه",
+          "label": "Leg extension",
+          "sets": 3,
+          "target": "۱۲–۱۵",
+          "rest": 75,
+          "muscles": [
+            "quads"
+          ],
+          "note": "بالا یک ثانیه مکث، برگشت آرام.",
+          "unit": "reps"
+        },
+        {
+          "name": "نشر جانب تک‌دست سیم‌کش",
+          "label": "Cable lateral raise",
+          "sets": 3,
+          "target": "۱۲–۱۶ هر دست",
+          "rest": 60,
+          "muscles": [
+            "shoulder"
+          ],
+          "note": "هر دو سمت یک ست است. با سمت ضعیف‌تر شروع کن.",
+          "unit": "reps"
+        },
+        {
+          "name": "ساق ایستاده",
+          "label": "Standing calf raise",
+          "sets": 3,
+          "target": "۱۰–۱۵",
+          "rest": 75,
+          "muscles": [
+            "calves"
+          ],
+          "note": "در پایین و بالای دامنه یک ثانیه مکث کن.",
+          "unit": "reps"
+        },
+        {
+          "name": "جلو بازو معکوس دمبل",
+          "label": "Dumbbell reverse curl",
+          "sets": 2,
+          "target": "۱۲–۱۵",
+          "rest": 60,
+          "muscles": [
+            "forearm",
+            "biceps"
+          ],
+          "note": "کف دست رو به پایین، مچ در امتداد ساعد.",
+          "unit": "reps"
+        },
+        {
+          "name": "پالوف پرس",
+          "label": "Pallof press",
+          "sets": 2,
+          "target": "۱۰ هر سمت",
+          "rest": 60,
+          "muscles": [
+            "obliques",
+            "abs"
+          ],
+          "note": "در حالت دست کشیده دو ثانیه مکث کن. تنه نچرخد.",
+          "unit": "reps"
+        },
+        {
+          "name": "ایربایک",
+          "label": "Assault bike",
+          "sets": 1,
+          "target": "600 ثانیه",
+          "rest": 0,
+          "muscles": [],
+          "note": "رکاب یکنواخت و سبک. امروز اینتروال انجام نده.",
+          "unit": "seconds"
+        }
+      ]
+    },
+    {
+      "title": "C · پشت، سینه و بازو",
+      "warmup": "۸ دقیقه • ۴ دقیقه هوازی سبک، حرکت کتف و دو ست افزایشی برای پارویی. پیش از پرس و هاک یک ست سبک بزن.",
+      "exercises": [
+        {
+          "name": "پارویی با تکیه‌گاه سینه",
+          "label": "Chest supported row",
+          "sets": 3,
+          "target": "۸–۱۲",
+          "rest": 120,
+          "muscles": [
+            "upperBack",
+            "rearDelt"
+          ],
+          "note": "سینه روی پد ثابت، آرنج‌ها کمی باز. از تی‌بار استفاده نکن.",
+          "unit": "reps"
+        },
+        {
+          "name": "پرس بالاسینه دستگاه",
+          "label": "Incline chest press machine",
+          "sets": 3,
+          "target": "۸–۱۲",
+          "rest": 120,
+          "muscles": [
+            "chest"
+          ],
+          "note": "وزنه را آرام پایین بیاور و بدون ضربه برگردان.",
+          "unit": "reps"
+        },
+        {
+          "name": "هاک اسکوات دستگاه",
+          "label": "Hack squat",
+          "sets": 3,
+          "target": "۸–۱۲",
+          "rest": 135,
+          "muscles": [
+            "quads",
+            "glutes"
+          ],
+          "note": "کف پا کامل روی صفحه، دامنهٔ راحت و کنترل‌شده.",
+          "unit": "reps"
+        },
+        {
+          "name": "پول‌داون دست صاف",
+          "label": "Straight arm pulldown",
+          "sets": 2,
+          "target": "۱۲–۱۵",
+          "rest": 75,
+          "muscles": [
+            "lats"
+          ],
+          "note": "آرنج کمی خم و ثابت، دست‌ها تا کنار ران.",
+          "unit": "reps"
+        },
+        {
+          "name": "فلای سینه سیم‌کش",
+          "label": "Cable fly",
+          "sets": 2,
+          "target": "۱۲–۱۵",
+          "rest": 60,
+          "muscles": [
+            "chest"
+          ],
+          "note": "دست‌ها را جلوی سینه جمع کن. کشش را تحمیل نکن.",
+          "unit": "reps"
+        },
+        {
+          "name": "فلای معکوس سیم‌کش",
+          "label": "Cable rear delt fly",
+          "sets": 3,
+          "target": "۱۴–۱۸",
+          "rest": 60,
+          "muscles": [
+            "rearDelt"
+          ],
+          "note": "وزنه سبک، بازوها در مسیر باز شدن ثابت بمانند.",
+          "unit": "reps"
+        },
+        {
+          "name": "جلو بازو سیم‌کش",
+          "label": "Cable curl",
+          "sets": 3,
+          "target": "۱۰–۱۴",
+          "rest": 20,
+          "muscles": [
+            "biceps"
+          ],
+          "note": "سوپرست ۱ • بازو کنار بدن، بدون تاب دادن تنه.",
+          "unit": "reps",
+          "group": "B1"
+        },
+        {
+          "name": "پشت بازو طناب",
+          "label": "Rope tricep pushdown",
+          "sets": 3,
+          "target": "۱۰–۱۴",
+          "rest": 75,
+          "muscles": [
+            "triceps"
+          ],
+          "note": "سوپرست ۲ • آرنج ثابت. اگر دستگاه شلوغ بود جدا اجرا کن.",
+          "unit": "reps",
+          "group": "B2"
+        },
+        {
+          "name": "ایربایک",
+          "label": "Assault bike",
+          "sets": 1,
+          "target": "600 ثانیه",
+          "rest": 0,
+          "muscles": [],
+          "note": "۲ دقیقه آرام، ۶ دورِ ۲۰ ثانیه تند و ۴۰ ثانیه آرام، ۲ دقیقه آرام. هفتهٔ اول و پنجم یکنواخت.",
+          "unit": "seconds"
+        }
+      ]
+    }
+  ]
+}

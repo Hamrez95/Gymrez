@@ -45,6 +45,10 @@ export function AppShell() {
     ?? profiles[0]
     ?? null;
 
+  useEffect(()=>{
+    if(!location.hash) window.scrollTo({top:0});
+  },[location.pathname,location.hash]);
+
   const isEntry = location.pathname === '/' || location.pathname === '/login';
   const showSidebar = location.pathname === '/progress' || location.pathname === '/profile';
   const isDashboard = location.pathname.startsWith('/dashboard/');
@@ -102,7 +106,7 @@ export function AppShell() {
     {connectionError && <p role="alert">{connectionError}</p>}
     <InstallApp />
     {signOutError && <p role="alert">{signOutError}</p>}
-    {guestMode && !isEntry && <div className="pace-guest-banner" role="status">پیش‌نمایش بدون ورود · داده‌های این حالت فقط روی همین دستگاه هستند. برای داده‌های مشترک، لینک اختصاصی را باز کن.</div>}
+    {guestMode && !isEntry && <div className="pace-guest-banner" role="status">پیش‌نمایش بدون ورود · ذخیره روی همین دستگاه</div>}
 
     {!guestMode && !isEntry && userId && activeProfile && <SyncStatus key={userId + activeProfile.id} userId={userId} householdId={activeProfile.householdId} profileId={activeProfile.id} />}
 

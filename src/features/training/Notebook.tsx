@@ -56,12 +56,13 @@ function PhotoCompare({scope,day,current}:{scope:string;day:string;current:Entry
 }
 function DeviceLog({scope}:{scope:string}){
   const [day,setDay]=useState(()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date()));
+  const [open,setOpen]=useState(false);
   const [photo,setPhoto]=useState(false);
   const [icon,setIcon]=useState('');
   const [issue,setIssue]=useState('');
   const queryKey=['device-notebook',scope,day];
   const client=useQueryClient();
-  const rows=useQuery({queryKey,queryFn:()=>db.entries.where('[scope+day]').equals([scope,day]).toArray(),gcTime:0});
+  const rows=useQuery({queryKey,enabled:open,queryFn:()=>db.entries.where('[scope+day]').equals([scope,day]).toArray(),gcTime:0});
   const change=useMutation({mutationFn:async (value:Entry|string)=>{
     if(typeof value==='string') await db.transaction('rw',db.entries,async()=>{
       const record=await db.entries.get(value);
@@ -88,8 +89,9 @@ function DeviceLog({scope}:{scope:string}){
     try {await change.mutateAsync(item);form.reset();setIcon('');} catch {setIssue('ذخیره انجام نشد. فضای مرورگر را بررسی کن.');}
   }
   const entries=rows.data??[];
-  return <details className="pace-training-panel atlas">
+  return <details onToggle={event=>setOpen(event.currentTarget.open)} id="diary" className="pace-training-panel atlas">
     <summary>دفتر روزانه · تغذیه و عکس پیشرفت</summary>
+    {open && <>
     <p>فقط در همین مرورگر و پروفایل ذخیره می‌شود. در حالت مهمان هرکس به این مرورگر دسترسی دارد می‌تواند پروفایل را باز کند. پاک کردن داده‌های مرورگر، دفتر را پاک می‌کند.</p>
     <div className="atlas-fields">
       <input aria-label="تاریخ دفتر" type="date" disabled={change.isPending} value={day} onChange={e=>setDay(e.target.value)}/>
@@ -117,5 +119,6 @@ function DeviceLog({scope}:{scope:string}){
       <button type="button" disabled={change.isPending} onClick={()=>{if(window.confirm('این مورد از دفتر حذف شود؟'))change.mutate(row.id)}}>حذف از دفتر</button>
     </article>)}
     <small>Based on GymMane by InlitX · <a href={import.meta.env.BASE_URL+'illustrations/NOTICE.txt'}>منابع و مجوز تصاویر</a></small>
+    </>}
   </details>;
 }
