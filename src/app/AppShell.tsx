@@ -38,7 +38,7 @@ export function AppShell() {
   });
   const profiles = guestMode ? GUEST_PROFILES : userProfiles.data ?? EMPTY_PROFILES;
   const profileIdentity = guestMode ? 'guest' : userId;
-  const routeProfileId = location.pathname.match(/^\/dashboard\/([^/]+)$/)?.[1] ?? null;
+  const routeProfileId = location.pathname.match(/^\/dashboard\/([^/]+)\/?$/)?.[1] ?? null;
   const selectedProfileId = selection?.userId === profileIdentity ? selection.profileId : null;
   const activeProfile = profiles.find(profile => profile.id === routeProfileId)
     ?? profiles.find(profile => profile.id === selectedProfileId)
@@ -52,15 +52,10 @@ export function AppShell() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
   const isEntry = path === '/' || path === '/login';
   const showSidebar = path === '/progress' || path === '/profile';
-  const isDashboard = location.pathname.startsWith('/dashboard/');
-  useEffect(() => {
-    if (isDashboard && activeProfile && routeProfileId !== activeProfile.id) {
-      navigate('/dashboard/' + activeProfile.id, { replace: true });
-    }
-  }, [activeProfile, isDashboard, navigate, routeProfileId]);
+  const isDashboard = path === '/dashboard' || path.startsWith('/dashboard/');
 
   const destinations: { to: string; label: string; short: string; icon: IconName }[] = [
-    { to: activeProfile ? '/dashboard/' + activeProfile.id : '/', label: 'خانه', short: 'خانه', icon: 'home' },
+    { to: activeProfile ? '/dashboard/' : '/', label: 'خانه', short: 'خانه', icon: 'home' },
     { to: '/programs', label: 'برنامه‌ها', short: 'برنامه', icon: 'calendar' },
     { to: '/workout', label: 'تمرین', short: 'تمرین', icon: 'dumbbell' },
     { to: '/progress', label: 'پیشرفت', short: 'پیشرفت', icon: 'chart' },
@@ -70,7 +65,7 @@ export function AppShell() {
   const changeProfile = (profile: Profile) => {
     if (profileIdentity) { const next = { userId: profileIdentity, profileId: profile.id }; setSelection(next); window.localStorage.setItem('gymrez-selected-profile', JSON.stringify(next)); }
     setSignOutError('');
-    if (isDashboard) navigate('/dashboard/' + profile.id, { replace: true });
+    if (isDashboard) navigate('/dashboard/', { replace: true });
   };
 
   useEffect(() => { document.documentElement.dataset.theme = theme; window.localStorage.setItem('gymrez-theme', theme); }, [theme]);
