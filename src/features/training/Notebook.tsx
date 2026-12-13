@@ -9,6 +9,7 @@ type Entry = {id:string; scope:string; day:string; title:string; image?:File; ic
 const db = new Dexie('gymrez-device-notebook') as Dexie & {entries:EntityTable<Entry,'id'>};
 db.version(1).stores({entries:'id,[scope+day]'});
 const fields=['کالری','پروتئین (گرم)','کربوهیدرات (گرم)','چربی (گرم)'];
+class PhotoDecodeError extends Error {}
 function Picture({file}:{file:File}){
   const image=useRef<HTMLImageElement>(null);
   useEffect(()=>{
@@ -69,7 +70,21 @@ function DeviceLog({scope}:{scope:string}){
       const record=await db.entries.get(value);
       if(record?.scope===scope) await db.entries.delete(value);
     });
-    else await db.entries.add(value);
+    else {
+      if(value.image){
+        const url=URL.createObjectURL(value.image);
+        try {
+          const preview=new Image();
+          preview.src=url;
+          await preview.decode();
+        } catch {
+          throw new PhotoDecodeError();
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      await db.entries.add(value);
+    }
   },onSuccess:()=>client.invalidateQueries({queryKey:['device-notebook',scope]})});
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
@@ -87,7 +102,7 @@ function DeviceLog({scope}:{scope:string}){
       if(foods.includes(icon)) item.icon=icon;
     }
     setIssue('');
-    try {await change.mutateAsync(item);form.reset();setIcon('');} catch {setIssue('ذخیره انجام نشد. فضای مرورگر را بررسی کن.');}
+    try {await change.mutateAsync(item);form.reset();setIcon('');} catch(error) {setIssue(error instanceof PhotoDecodeError?'عکس باز نشد. یک تصویر سالم انتخاب کن.':'ذخیره انجام نشد. فضای مرورگر را بررسی کن.');}
   }
   const entries=rows.data??[];
   return <details onToggle={event=>setOpen(event.currentTarget.open)} id="diary" className="pace-training-panel atlas">
