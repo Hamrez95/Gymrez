@@ -81,7 +81,7 @@ export function BodyProgress({ profileId }: { profileId: string }) {
 
   return <section className="pace-training">
     <header className="pace-training-hero pace-training-hero--personal"><div><h1>بدن من، مسیر من</h1>{latest && <p>آخرین اندازه‌گیری · {faDate.format(new Date(latest.date))} · {latest.source}</p>}</div>{activeProfile && <ProfileAvatar profile={activeProfile} hero />}</header>
-    <TrainingInsights profileId={profileId} />
+    <TrainingInsights key={profileId} profileId={profileId} />
     {query.isError && <p role="alert">دریافت اندازه‌ها انجام نشد. اتصال را بررسی کن.</p>}
     {latest && <div className="pace-body-stats">{(['weight', 'bmi', 'fat', 'muscle'] as const).map(field => {
       const value = metricValue(latest, field);
