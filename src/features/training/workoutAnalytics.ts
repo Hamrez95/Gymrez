@@ -30,3 +30,16 @@ export function previousPerformance(workouts: readonly Workout[], exerciseLabel:
   }
   return undefined;
 }
+
+const tehranDay = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'});
+export function workoutDays(history:readonly Workout[]){
+  const days=new Map<string,Workout[]>();
+  const finished=history.filter(w=>w.finished!==undefined).sort((a,b)=>b.started-a.started);
+  for(const workout of finished){
+    const key=tehranDay.format(workout.started);
+    const entries=days.get(key)??[];
+    entries.push(workout);
+    days.set(key,entries);
+  }
+  return days;
+}

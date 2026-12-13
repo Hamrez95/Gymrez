@@ -87,3 +87,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 
 ## 2026-12-14 — public notebook and award art
 - On first use, retain public food and medal WebP files only when their SHA-256 matches the GymMane pack manifest. No bulk download, user images, account paths or query strings. The PWA regression covers wrong bytes with a valid MIME type, retry, query exclusion and disconnected reads.
+
+## 2026-12-14 — interactive workout history
+- Open recorded days on the Persian progress calendar or jump across months using the profile's day list. Read immutable session snapshots, including timed sets, load and zero RIR. Reset selection on profile changes.
+- Synthetic tests cover Tehran midnight, multiple sessions on a day, navigation, set details and profile isolation. No changes to cloud permissions or history storage.

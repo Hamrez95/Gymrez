@@ -49,6 +49,16 @@ test('imports an actionable plan and honest baseline, then persists a workout', 
   await page.getByRole('link', { name: 'دیدن روند و اندازه‌ها' }).click();
   await expect(page.getByRole('img', { name: 'نمودار وزن' })).toBeVisible();
   await expect(page.getByText('برای دیدن روند، یک اندازه‌گیری دیگر ثبت کن.')).toBeVisible();
+  const logs=page.locator('.gym-day-history article');
+  await page.getByRole('button',{name:/نمایش تمرین‌های/}).click();
+  await expect(logs).toContainText('پرس سینه');
+  await expect(logs).toContainText('۹ تکرار · ۳۰ کیلوگرم · تکرار مانده ۰');
+  await page.getByRole('button',{name:'ماه قبل'}).click();
+  await expect(logs).toHaveCount(0);
+  await page.getByLabel('روزهای تمرین',{exact:true}).selectOption({index:1});
+  await expect(logs).toContainText('جلسه A');
+  await page.locator('.pace-calendar').screenshot({path:test.info().outputPath('session-history.png')});
   await page.getByRole('button', { name: 'انتخاب پروفایل Ryxy' }).click();
   await expect(page.getByText(/هنوز اندازه‌ای ثبت نشده/)).toBeVisible();
+  await expect(page.locator('.gym-day-history')).toHaveCount(0);
 });

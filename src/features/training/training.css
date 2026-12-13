@@ -126,3 +126,12 @@
 .pulse-swap {display:grid;gap:.45rem;margin-block-end:.8rem;padding:.75rem;border-radius:1rem;background:var(--pace-surface-raised)}
 .pulse-swap small {color:var(--pace-text-muted)}
 .pulse-swap button {white-space:normal;height:auto;min-height:44px;padding:.65rem;overflow-wrap:anywhere}
+
+.pace-calendar-grid button[data-completed] {min-height:44px;padding:0;border:1px solid transparent;border-radius:.65rem;color:var(--pace-on-accent);font-weight:800;cursor:pointer}
+.pace-calendar-grid button[aria-pressed=true] {outline:2px solid currentColor;outline-offset:-5px}
+.gym-day-history {margin-block-start:1rem;overflow-wrap:anywhere}
+.gym-day-history select {display:block;width:100%;margin-block:.5rem;min-height:44px;border-radius:.8rem;border:1px solid var(--pace-border-subtle);color:inherit;background:var(--pace-surface-raised);padding-inline:.65rem}
+.gym-day-history h4 {margin:1rem 0 .5rem;color:var(--pace-accent)}
+.gym-day-history ol {list-style:none;padding:0;margin:0;max-height:20rem;overflow:auto}
+.gym-day-history li {display:grid;gap:.2rem;padding-block:.6rem;border-top:1px solid var(--pace-border-subtle)}
+.gym-day-history small {color:var(--pace-text-muted)}
