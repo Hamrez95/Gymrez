@@ -14,7 +14,13 @@ test('photo stays offline and isolated',async ({page})=>{
   await expect.poll(()=>page.evaluate(()=>navigator.onLine)).toBe(false);
   await page.getByText('ثبت عکس پیشرفت').click();
   await page.getByLabel('یادداشت عکس').fill('تست تصویر مصنوعی');
-  await page.getByLabel('تصویر پیشرفت').setInputFiles('public/icon-192.png');
+  const upload=page.getByLabel('تصویر پیشرفت');
+  await upload.setInputFiles({name:'broken.png',mimeType:'image/png',buffer:Buffer.from('invalid')});
+  await page.getByRole('button',{name:'ذخیره در دفتر'}).click();
+  await expect(page.getByText(/عکس باز نشد/)).toBeVisible();
+  await expect(page.getByLabel('یادداشت عکس')).toHaveValue('تست تصویر مصنوعی');
+  await expect(page.locator('.gym-photo')).toHaveCount(0);
+  await upload.setInputFiles('public/icon-192.png');
   await page.getByRole('button',{name:'ذخیره در دفتر'}).click();
   const img=page.locator('.gym-photo');
   await expect(img).toBeVisible();
