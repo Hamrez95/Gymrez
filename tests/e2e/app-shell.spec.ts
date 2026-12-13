@@ -9,7 +9,8 @@ test('guest preview opens directly and profile selection changes the home dashbo
   await expect(page.getByLabel('رمز عبور')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'ورود به پروفایل Ryxy' }).click();
-  await expect(page).toHaveURL(/\/dashboard\/00000000-0000-4000-8000-000000000002$/);
+  await expect(page).toHaveURL(/\/dashboard\/$/);
+  await page.reload();
   await expect(page.getByRole('heading', { name: 'سلام، Ryxy' })).toBeVisible();
   await expect(page.getByText(/پیش‌نمایش بدون ورود/).first()).toBeVisible();
 });

@@ -59,7 +59,7 @@ export function AppRoutes() {
     <Route element={runtimeConfig.guestMode ? <ShellContextOutlet /> : <RequireAuth />}>
       <Route index element={<ProfileChooser />} />
       <Route element={<RequireProfile />}>
-        <Route path="dashboard/:profileId" element={<DashboardPreview />} />
+        <Route path="dashboard/:profileId?" element={<DashboardPreview />} />
         <Route path="programs" element={<ProgramsRoute />} />
         <Route path="workout" element={<TrainingRoute kind="workout" />} />
         <Route path="progress" element={<TrainingRoute kind="body" />} />

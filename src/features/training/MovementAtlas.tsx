@@ -27,7 +27,7 @@ export function PosePlayer({ id }: { id:string }) {
   if (!paths) return poses.isError ? <button type="button" onClick={() => void poses.refetch()}>تصویر باز نشد · تلاش دوباره</button> : <p role="status">در حال دریافت تصویر…</p>;
   const sequence = paths.length === 3 ? [0,1,2,1] : [0,1];
   return <figure className="atlas-player">
-    <svg viewBox="0 0 512 512" aria-label={id.replaceAll('-', ' ')} role="img">
+    <svg fillRule="evenodd" viewBox="-8 -8 528 528" aria-label={id.replaceAll('-', ' ')} role="img">
       {playing ? sequence.map((index,i) => <path key={i} d={paths[index]} opacity="0">
         <animate attributeName="opacity" calcMode="discrete" values={sequence.map((_,j) => Number(i === j)).join(';')} dur={slow?'5s':'2.6s'} repeatCount="indefinite"/>
       </path>) : <path d={paths[frame]} />}

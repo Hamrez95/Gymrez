@@ -80,7 +80,7 @@ body .pace-app-shell{background:radial-gradient(circle at 1px 1px,color-mix(in s
 .pulse-counter button{flex:none;border-radius:50%;width:44px;height:44px;background:var(--pace-bg);font-size:1.5rem;cursor:pointer}
 .pace-log-form .pulse-counter input{background:transparent;text-align:center;border:0;font-size:1.2rem;appearance:textfield}
 .pulse-counter input::-webkit-inner-spin-button{appearance:none}
-.pace-training .atlas-player svg{background:radial-gradient(ellipse,#393638,#222224);fill:#ffd0b5}
+.pace-training .atlas-player svg{background:radial-gradient(ellipse,#343334,#19191a);fill:#fff2e4;height:clamp(17rem,46svh,30rem)}
 .pace-training .atlas-player button[aria-pressed=true],.pace-training .atlas button[aria-pressed=true]{background:var(--pace-accent);color:var(--pace-on-accent)}
 .pace-training .pace-rest-panel{background:#242824;border-color:#789574;color:#e3f3d9}
 .pace-training .pace-rest-panel strong{color:#c3dfab}

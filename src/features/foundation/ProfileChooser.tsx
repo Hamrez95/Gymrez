@@ -22,7 +22,7 @@ export function ProfileChooser() {
       {profiles.map(profile => <Card key={profile.id} className="pace-profile-card">
         <ProfileAvatar profile={profile} hero />
         <span className="pace-profile-card__name">{profile.displayName}</span>
-        <Button type="button" aria-label={'ورود به پروفایل ' + profile.displayName} onClick={() => { setActiveProfile(profile); navigate('/dashboard/' + profile.id); }}>←</Button>
+        <Button type="button" aria-label={'ورود به پروفایل ' + profile.displayName} onClick={() => { setActiveProfile(profile); navigate('/dashboard/'); }}>←</Button>
       </Card>)}
     </div>
   </section>;
