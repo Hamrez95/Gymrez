@@ -49,3 +49,6 @@ Remaining work for the ongoing goal:
 3. Add more equipment profiles, calculators, earned badge types and interactive badge art. Food thumbnails are not nutrition data. Extend validated nutrition entry, history and goals.
 4. Implement a tested smartwatch companion for workout controls, rest and reconnect. Do not equate a narrow web viewport with device validation.
 5. Finish PACE visual checks, accessibility, end-to-end testing and deployed verification before closing the goal.
+
+## Photo comparison
+Open the device notebook on a date with a picture and select an earlier date. Photos use separate user, household and profile keys. Multiple photos on either day can be selected. No automatic uploads. Protected cloud migration and Wear OS verification remain open.

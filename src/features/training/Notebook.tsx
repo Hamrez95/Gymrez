@@ -23,6 +23,37 @@ export function Notebook(){
   const scope=JSON.stringify([userId??'guest',activeProfile?.householdId,activeProfile?.id]);
   return <DeviceLog key={scope} scope={scope}/>;
 }
+function PhotoCompare({scope,day,current}:{scope:string;day:string;current:Entry[]}) {
+  const [previous,setPrevious]=useState('');
+  const [first,setFirst]=useState('');
+  const [second,setSecond]=useState('');
+  const earlier=useQuery({
+    queryKey:['device-notebook',scope,previous,'photos'],
+    queryFn:async()=>(await db.entries.where('[scope+day]').equals([scope,previous]).toArray()).filter(row=>row.image),
+    enabled:Boolean(previous && previous<day),
+    gcTime:0,
+  });
+  const photos=current.filter(row=>row.image);
+  if(!photos.length)return null;
+  function column(date:string,items:Entry[],selected:string,choose:(key:string)=>void){
+    const row=items.find(r=>r.id===selected)??items[0];
+    if(!row?.image)return <p>در این تاریخ عکسی ثبت نشده.</p>;
+    return <figure>
+      <figcaption><bdi>{date}</bdi></figcaption>
+      {items.length>1&&<select aria-label={'انتخاب عکس '+date} value={row.id} onChange={e=>choose(e.target.value)}>
+        {items.map((entry,i)=><option key={entry.id} value={entry.id}>{i+1} · {entry.title}</option>)}
+      </select>}
+      <Picture key={row.id} file={row.image}/>
+      <small>{row.title}</small>
+    </figure>;
+  }
+  return <details className="gym-compare">
+    <summary>مقایسهٔ عکس با روزهای قبل</summary>
+    <label>تاریخ عکس قبلی <input type="date" max={day} value={previous} onChange={e=>setPrevious(e.target.value)}/></label>
+    {previous && (previous>=day?<p>یک تاریخ قبل از روز دفتر انتخاب کن.</p>:earlier.isError?<p role="alert">خواندن عکس قبلی انجام نشد.</p>:earlier.isPending?<p>در حال خواندن…</p>:
+      <div className="gym-nutrients">{column(previous,earlier.data,first,setFirst)}{column(day,photos,second,setSecond)}</div>)}
+  </details>;
+}
 function DeviceLog({scope}:{scope:string}){
   const [day,setDay]=useState(()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date()));
   const [photo,setPhoto]=useState(false);
@@ -77,6 +108,7 @@ function DeviceLog({scope}:{scope:string}){
     </form>
     {(issue||rows.isError||change.isError)&&<p role="alert">{issue||'دسترسی به دفتر انجام نشد.'}</p>}
     {rows.isSuccess&&<p>مجموع روز · {fields.map((field,i)=>field+' '+faNumber.format(entries.reduce((sum,row)=>sum+(row.nutrients?.[i]??0),0))).join(' · ')}</p>}
+    <PhotoCompare key={day} scope={scope} day={day} current={entries}/>
     {entries.map(row=><article key={row.id} className="pace-training-panel">
       <strong>{row.title}</strong>
       {row.image&&<Picture file={row.image}/>}

@@ -24,3 +24,8 @@
 .gym-photo {width:100%;max-height:28rem;object-fit:contain}
 .atlas article {margin-block:.65rem;overflow-wrap:anywhere}
 .atlas .pace-log-form {margin-block:.75rem}
+.gym-compare {margin-block:1rem}
+.gym-compare figure {min-width:0;overflow-wrap:anywhere}
+.gym-compare select {width:100%}
+.gym-compare img {height:clamp(10rem,34vw,27rem);background:var(--pace-bg);border-radius:.65rem}
+.gym-compare .gym-nutrients {margin-top:1rem}
