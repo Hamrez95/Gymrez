@@ -9,6 +9,7 @@
   "scripts": {
     "predev": "node scripts/prepare-art.mjs",
     "prebuild": "node scripts/prepare-art.mjs",
+    "postbuild": "node scripts/static-routes.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --pretty false",
