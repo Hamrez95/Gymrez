@@ -55,7 +55,7 @@ export function TrainingInsights({ profileId }: { profileId: string }) {
         </div>
         {completed.size>0 && <div className="gym-day-history">
           <label>روزهای تمرین
-            <select value={sessions?picked:''} onChange={event=>choose(event.target.value)}>
+            <select aria-label="روزهای تمرین" value={sessions?picked:''} onChange={event=>choose(event.target.value)}>
               <option value="" disabled>انتخاب روز از سوابق</option>
               {Array.from(completed,([date,items])=><option key={date} value={date}>{faDate.format(items[0].started)} · {faNumber.format(items.length)} جلسه</option>)}
             </select>
