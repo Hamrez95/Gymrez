@@ -1,3 +1,5 @@
+import { Awards, LoadTools } from "./GymTools";
+import { Notebook } from "./Notebook";
 import { MovementAtlas } from './MovementAtlas';
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -87,6 +89,9 @@ export function TrainingPage({ profileId }: { profileId: string }) {
         </div>
         {plan.guide.length > 0 && <details className="pace-training-panel"><summary>راهنمای اجرای برنامه</summary><ul>{plan.guide.map(step => <li key={step}>{step}</li>)}</ul></details>}
       </> : archive.isSuccess && workouts.isSuccess && <div className="pace-training-panel"><p>برای شروع، بستهٔ برنامه شامل جلسه‌ها و حرکت‌ها را وارد کن.</p><Link to="/programs">رفتن به برنامه‌ها</Link></div>}
+    <LoadTools />
+    {!active && <Notebook />}
+    {workouts.isSuccess && <Awards history={workouts.data.history} />}
     <section className="pace-training-panel" aria-labelledby="gymrez-training-history">
       <h2 id="gymrez-training-history">سابقهٔ تمرین</h2>
       {workouts.isSuccess && !workouts.data.history.length && <p>هنوز جلسه‌ای ثبت نشده است.</p>}

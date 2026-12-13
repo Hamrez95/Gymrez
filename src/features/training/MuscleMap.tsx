@@ -24,7 +24,7 @@ const back: Region[] = [
   { muscle: 'calves', path: 'M45 188L54 190L56 199L51 218L48 228L44 217L43 200Z', mirror: true },
 ];
 
-export function MuscleMap({ primary, assists }: { primary: Muscle[]; assists: Muscle[] }) {
+export function MuscleMap({ primary, assists, onPick }: { onPick?: (muscle: Muscle) => void; primary: Muscle[]; assists: Muscle[] }) {
   const reduce = useReducedMotion();
   return <figure className="pace-muscle-map">
     <div className="pace-muscle-map__views">
@@ -34,7 +34,7 @@ export function MuscleMap({ primary, assists }: { primary: Muscle[]; assists: Mu
           <path className="pace-anatomy-landmark" d="M53 45L60 51L67 45M60 54V125M42 183L49 188L54 184M66 184L71 188L78 183" />
           {regions.map(({ muscle, path, mirror }) => {
             const level = primary.includes(muscle) ? 'primary' : assists.includes(muscle) ? 'assist' : 'base';
-            return <motion.g key={muscle} className={'pace-anatomy-region--' + level} initial={false} animate={{ opacity: level === 'base' ? 0.63 : 1 }} transition={{ duration: reduce ? 0 : 0.26 }}>
+            return <motion.g key={muscle} onClick={onPick ? () => onPick(muscle) : undefined} style={{cursor:onPick ? 'pointer' : undefined}} className={'pace-anatomy-region--' + level} initial={false} animate={{ opacity: level === 'base' ? 0.63 : 1 }} transition={{ duration: reduce ? 0 : 0.26 }}>
               <path d={path} />
               {mirror && <path d={path} transform="translate(120 0) scale(-1 1)" />}
             </motion.g>;
@@ -44,7 +44,7 @@ export function MuscleMap({ primary, assists }: { primary: Muscle[]; assists: Mu
     </div>
     <figcaption>
       {primary.length ? <><p><i className="pace-dot" /> اصلی · {primary.map(m => muscleLabels[m]).join('، ')}</p>
-        {assists.length > 0 && <p><i className="pace-dot pace-dot--assist" /> کمکی · {assists.map(m => muscleLabels[m]).join('، ')}</p>}</> : <p>هوازی · فشار تمرین به‌شکل عضلهٔ هدف نمایش داده نمی‌شود.</p>}
+        {assists.length > 0 && <p><i className="pace-dot pace-dot--assist" /> کمکی · {assists.map(m => muscleLabels[m]).join('، ')}</p>}</> : onPick ? <p>یک عضله را روی بدن یا از فهرست انتخاب کن.</p> : <p>هوازی · فشار تمرین به‌شکل عضلهٔ هدف نمایش داده نمی‌شود.</p>}
     </figcaption>
   </figure>;
 }

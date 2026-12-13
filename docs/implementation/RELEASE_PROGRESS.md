@@ -41,3 +41,5 @@ The archive path now prepares without writing, previews the destination and supp
 
 ## Movement atlas
 Feature branch only. No schema or private data changes. Browser evidence in evidence/atlas. Deployment pending merge.
+
+PR #41 merged after green Quality 92. The subsequent expansion includes a device-local notebook and a separate verified image collection. Cloud photo synchronization and smartwatch delivery remain open.

@@ -1,0 +1,5 @@
+Based on GymMane by InlitX
+Copyright (C) 2026 InlitX
+Original artwork collection from https://github.com/InlitX/GymMane/tree/9972a799bc967298d5582d2dbb5f6eb6930e9d15/assets
+The files from badges, badges3d, food, icon, img and seasonal are preserved byte for byte as a separate collection under GPL-3.0-only with the accompanying ADDITIONAL_TERMS.md. See LICENSE. Corresponding files and unpacker: https://github.com/Hamrez95/Gymrez/tree/feat/movement-atlas/vendor/gymmane and scripts/prepare-art.mjs. manifest.json maps relative names to [pack, byte offset, byte length, SHA256]. Run node scripts/prepare-art.mjs from the repository root.
+Exercise paths are licensed separately under CC BY-SA 4.0. See atlas/credits.txt.
