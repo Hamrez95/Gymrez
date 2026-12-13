@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useInView, useReducedMotion } from 'motion/react';
+import { useInView } from 'motion/react';
 import { Button } from '../../shared/design/components';
 import type { ExerciseMedia } from './exerciseMedia';
 
@@ -7,16 +7,17 @@ export function AnatomicalDemo({ media, name }: { media: ExerciseMedia; name: st
   const video = useRef<HTMLVideoElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const visible = useInView(container);
-  const reduced = useReducedMotion();
+  const wasVisible = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const [speed, setSpeed] = useState('1');
 
   useEffect(() => {
-    const element = video.current;
-    if (!visible || reduced) element?.pause();
-    return () => { element?.pause(); };
-  }, [visible, reduced]);
+    // A scroll into view must not cancel an explicit play request.
+    // Playback is always opt-in, including when reduced motion is enabled.
+    if (wasVisible.current && !visible) video.current?.pause();
+    wasVisible.current = visible;
+  }, [visible]);
 
   async function toggle() {
     if (!video.current) return;
