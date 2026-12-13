@@ -1,3 +1,4 @@
+import {poseFrames} from './src/features/training/poseFrames';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -11,7 +12,8 @@ export default defineConfig({
       const assets = [...Object.keys(bundle).filter(path => !path.endsWith('.map')).map(path => base + path), ...['icon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'].map(path => base + path)];
       const version = Object.keys(bundle).find(path => path.startsWith('assets/index-') && path.endsWith('.js')) || 'shell';
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: `
-const CACHE = 'gymrez-shell-v2-${version}';
+const readFrames = ${poseFrames.toString()};
+const CACHE = 'gymrez-shell-v3-${version}';
 const BASE = ${JSON.stringify(base)};
 const ASSETS = ${JSON.stringify(assets)};
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...ASSETS,BASE]))));
@@ -30,7 +32,11 @@ self.addEventListener('fetch', event => {
     if(hit) return hit;
     const response = await fetch(event.request);
     if(response.ok && ['text/plain','image/svg+xml','image/png'].includes(response.headers.get('content-type')?.split(';')[0]??'')) {
-      await cache.put(event.request,response.clone()).catch(() => {});
+      // A truncated 200 must not permanently break the player's retry action.
+      const pose = url.pathname.startsWith(BASE+'atlas/') && !url.pathname.endsWith('/credits.txt');
+      if(response.status===200 && (!pose || readFrames(await response.clone().text().catch(() => '')))) {
+        await cache.put(event.request,response.clone()).catch(() => {});
+      }
     }
     return response;
   }));

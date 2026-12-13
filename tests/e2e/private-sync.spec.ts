@@ -184,3 +184,29 @@ test('slow profile read, HTTP denial, retry and session restoration', async ({pa
   await expect(page.getByRole('button',{name:/خروج از حساب/})).toBeVisible();
   await expect(page.locator('.pulse-folder')).toHaveText([/جلسهٔ آزمایشی/]);
 });
+
+test('invalid HTTP 200 pose can be retried and the corrected frames survive offline',async({page,context},info)=>{
+  test.skip(info.project.name!=='pwa-offline','Requires the built service worker');
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+  await page.evaluate(async()=>{
+    await navigator.serviceWorker.ready;
+    if(!navigator.serviceWorker.controller) await new Promise<void>(resolve=>navigator.serviceWorker.addEventListener('controllerchange',()=>resolve(),{once:true}));
+  });
+  const path='/atlas/hammer-curl.txt';
+  let requests=0;
+  await context.route('**'+path,async route=>{
+    requests++;
+    if(requests===1) return route.fulfill({status:200,contentType:'text/plain',body:'incomplete'});
+    return route.continue();
+  });
+  const read=()=>page.evaluate(async url=>(await (await fetch(url)).text()).trim(),path);
+  expect(await read()).toBe('incomplete');
+  const valid=await read();
+  expect(valid).toMatch(/^M/i);
+  expect(valid.split(/\r?\n/).length).toBeGreaterThanOrEqual(2);
+  expect(requests).toBe(2);
+  await context.unroute('**'+path);
+  await context.setOffline(true);
+  expect(await read()).toEqual(valid);
+});

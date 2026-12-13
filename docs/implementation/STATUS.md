@@ -80,3 +80,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-13 — session equipment alternatives
 - In the built-in preview, choose or undo an alternative in the movement inspector before starting. Drafts are temporary. Starting snapshots the selected day with its new labels and media. Imported documents and past sessions remain unchanged.
 - 25 of 26 slots have a mapped option. Leg extension remains unchanged. These are different movements, not load equivalents. Tests cover round order, exact art IDs, undo and resume. No watch or private production verification.
+
+## 2026-12-13 — public pose recovery
+- #51 published at f7c4232. Pages workout route and incline-chest-press-machine SVG returned HTTP 200. TrainingPage-Dm1rfqA5.js contained the substitution controls.
+- Share the pose player's frame checks with the worker before writing public pose responses. Retire the v2 cache. Exercise a malformed HTTP 200, network retry and offline replay in a production browser test. No private routes added to caching.
