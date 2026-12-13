@@ -76,3 +76,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-13 — Persian notebook history
 - Browse days with food or photos newest first using the local profile's distinct IndexedDB keys. Keep manual dates and allow choosing an earlier recorded day during comparison. A food-only day can have no photo.
 - Synthetic device-check covers Persian display, offline navigation and comparison, profile separation and removal of the last entry for a date. No cloud migration or live private data.
+
+## 2026-12-13 — session equipment alternatives
+- In the built-in preview, choose or undo an alternative in the movement inspector before starting. Drafts are temporary. Starting snapshots the selected day with its new labels and media. Imported documents and past sessions remain unchanged.
+- 25 of 26 slots have a mapped option. Leg extension remains unchanged. These are different movements, not load equivalents. Tests cover round order, exact art IDs, undo and resume. No watch or private production verification.

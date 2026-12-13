@@ -22,3 +22,23 @@ test('fresh guest opens each built-in day without an import and resumes',async({
   await expect(page.getByRole('timer')).toBeVisible({timeout:15000});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('equipment change can be undone and survives a started session',async({page},info)=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+  await page.locator('.pulse-folder').first().click();
+  const swap=page.getByRole('button',{name:'جایگزینی با پرس بالاسینه دستگاه'});
+  const first=page.locator('#pulse-list li').first();
+  await swap.click();
+  await expect(first.locator('img')).toHaveAttribute('src',/incline-chest-press-machine\.svg/);
+  await page.getByRole('button',{name:'بازگرداندن پرس بالاسینه دمبل'}).click();
+  await expect(first.locator('img')).toHaveAttribute('src',/incline-dumbbell-press\.svg/);
+  await swap.click();
+  await expect(page.locator('#pulse-demo h2').first()).toHaveText('پرس بالاسینه دستگاه');
+  await page.locator('.pulse-swap').screenshot({path:info.outputPath('swap.png')});
+  await page.getByRole('button',{name:'شروع تمرین',exact:true}).click();
+  await expect(page.locator('.pulse-now strong')).toHaveText('پرس بالاسینه دستگاه');
+  await page.reload();
+  await expect(page.locator('.pulse-now strong')).toHaveText('پرس بالاسینه دستگاه');
+  await expect(page.locator('.pulse-now img')).toHaveAttribute('src',/incline-chest-press-machine\.svg/);
+});
