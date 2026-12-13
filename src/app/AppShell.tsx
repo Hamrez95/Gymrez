@@ -49,8 +49,9 @@ export function AppShell() {
     if(!location.hash) window.scrollTo({top:0});
   },[location.pathname,location.hash]);
 
-  const isEntry = location.pathname === '/' || location.pathname === '/login';
-  const showSidebar = location.pathname === '/progress' || location.pathname === '/profile';
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  const isEntry = path === '/' || path === '/login';
+  const showSidebar = path === '/progress' || path === '/profile';
   const isDashboard = location.pathname.startsWith('/dashboard/');
   useEffect(() => {
     if (isDashboard && activeProfile && routeProfileId !== activeProfile.id) {
@@ -83,6 +84,7 @@ export function AppShell() {
   const context: ShellContext = {
     profiles,
     profilesPending: status === 'loading' || (!guestMode && status === 'signedIn' && userProfiles.isPending),
+    retryProfiles: () => { void userProfiles.refetch(); },
     profilesError: !guestMode && userProfiles.isError,
     activeProfile,
     setActiveProfile: changeProfile,

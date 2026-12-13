@@ -159,3 +159,28 @@ test('two private devices recover API outage and reload, reject conflicts, then 
   expect(readings).toHaveLength(1);
   await second.close();
 });
+
+test('slow profile read, HTTP denial, retry and session restoration', async ({page,context})=>{
+  await installDevice(context,new Map(),[]);
+  let denied=true;
+  const membership='https://gymrez-test.supabase.co/rest/v1/household_members**';
+  await context.route(membership,async route=>{
+    if(!denied) return route.fallback();
+    await new Promise(resolve=>setTimeout(resolve,700));
+    await route.fulfill({status:403,json:{code:'42501',message:'synthetic permission denial'}});
+  });
+  await page.goto('/');
+  await expect(page.getByText('در حال دریافت پروفایل‌های مجاز…')).toBeVisible();
+  const enter=page.getByRole('button',{name:/ورود به پروفایل/});
+  const retry=page.getByRole('button',{name:'تلاش دوباره برای دریافت پروفایل‌ها'});
+  await expect(retry).toBeVisible({timeout:12000});
+  await expect(enter).toHaveCount(0);
+  denied=false;
+  await retry.click();
+  await expect(enter).toHaveCount(1);
+  await enter.click();
+  await expect(page.locator('.pulse-folder')).toHaveText([/جلسهٔ آزمایشی/]);
+  await page.reload();
+  await expect(page.getByRole('button',{name:/خروج از حساب/})).toBeVisible();
+  await expect(page.locator('.pulse-folder')).toHaveText([/جلسهٔ آزمایشی/]);
+});

@@ -63,7 +63,8 @@ function DeviceLog({scope}:{scope:string}){
   const queryKey=['device-notebook',scope,day];
   const client=useQueryClient();
   const rows=useQuery({queryKey,enabled:open,queryFn:()=>db.entries.where('[scope+day]').equals([scope,day]).toArray(),gcTime:0});
-  const change=useMutation({mutationFn:async (value:Entry|string)=>{
+  // IndexedDB writes must complete even while the browser is offline.
+  const change=useMutation({networkMode:'always',mutationFn:async (value:Entry|string)=>{
     if(typeof value==='string') await db.transaction('rw',db.entries,async()=>{
       const record=await db.entries.get(value);
       if(record?.scope===scope) await db.entries.delete(value);
@@ -97,6 +98,12 @@ function DeviceLog({scope}:{scope:string}){
       <input aria-label="تاریخ دفتر" type="date" disabled={change.isPending} value={day} onChange={e=>setDay(e.target.value)}/>
       <button type="button" disabled={change.isPending} onClick={()=>{setPhoto(!photo);setIssue('');setIcon('');}}>{photo?'ثبت خوراک':'ثبت عکس پیشرفت'}</button>
     </div>
+    {rows.isSuccess&&<section aria-label="خلاصهٔ تغذیه" aria-live="polite">
+      <h3>مجموع روز</h3>
+      <dl className="diary-totals">{fields.map((field,i)=>
+        <div key={field}><dt>{field}</dt><dd>{faNumber.format(entries.reduce((sum,row)=>sum+(row.nutrients?.[i]??0),0))}</dd></div>
+      )}</dl>
+    </section>}
     <form key={String(photo)+day} className="pace-log-form" onSubmit={submit}>
       <label>{photo?'یادداشت عکس':'نام غذا و مقدار مصرف'}<input name="title" required maxLength={180}/></label>
       {photo?<input aria-label="تصویر پیشرفت" type="file" name="image" required accept="image/jpeg,image/png,image/webp"/>:<>
@@ -109,7 +116,6 @@ function DeviceLog({scope}:{scope:string}){
       <button disabled={change.isPending||!day}>ذخیره در دفتر</button>
     </form>
     {(issue||rows.isError||change.isError)&&<p role="alert">{issue||'دسترسی به دفتر انجام نشد.'}</p>}
-    {rows.isSuccess&&<p>مجموع روز · {fields.map((field,i)=>field+' '+faNumber.format(entries.reduce((sum,row)=>sum+(row.nutrients?.[i]??0),0))).join(' · ')}</p>}
     <PhotoCompare key={day} scope={scope} day={day} current={entries}/>
     {entries.map(row=><article key={row.id} className="pace-training-panel">
       <strong>{row.title}</strong>
