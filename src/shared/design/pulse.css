@@ -1,10 +1,9 @@
 :root,:root[data-theme=dark]{
- --pace-bg:#121213;--pace-surface:#202022;--pace-surface-raised:#2b2b2e;
- --pace-text:#fbfaf8;--pace-text-muted:#c1bfc1;--pace-border:#474548;--pace-border-subtle:#353437;
- --pace-accent:#ffbb92;--pace-on-accent:#281a12;--pace-accent-soft:#ffbc99;--pace-accent-hover:#ffd0ad;--pace-focus:#ffd5b5;
+ --gym-turquoise:#40e0c0;
+ --pace-accent:var(--gym-turquoise);--pace-on-accent:#031320;--pace-accent-soft:#86f1df;--pace-accent-hover:#68ebd1;--pace-focus:#94f9e6;
  --pace-radius-sm:1rem;--pace-radius-lg:1.55rem;--pace-radius-md:1.2rem
 }
-:root[data-theme=light]{--pace-accent:#9b421b;--pace-accent-soft:#8d3c15;--pace-on-accent:white;--pace-accent-hover:#803716}
+:root[data-theme=light]{--pace-accent:#006859;--pace-accent-soft:#006354;--pace-on-accent:white;--pace-accent-hover:#005145}
 body .pace-app-shell{background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--pace-text) 5%,transparent) 1px,transparent 1.15px) 0 0/19px 19px,var(--pace-bg);padding-bottom:2rem;color:var(--pace-text)}
 .pace-app-shell :is(.pace-app-header,.pace-desktop-nav:not(.pace-desktop-nav--sidebar),.pace-page-content:not(.pace-page-content--sidebar)){max-width:1120px}
 .pace-app-shell .pace-app-header{border:0}
@@ -16,7 +15,7 @@ body .pace-app-shell{background:radial-gradient(circle at 1px 1px,color-mix(in s
 .pace-app-shell .pace-desktop-nav:not(.pace-desktop-nav--sidebar){justify-content:center}
 .pace-app-shell .pace-desktop-nav a{border-radius:2rem;gap:.55rem}
 .pace-app-shell .pace-nav-indicator{display:none}
-.pace-app-shell .pace-profile-card{border:0;border-radius:1.8rem;isolation:isolate;position:relative;overflow:hidden;background:#272526}
+.pace-app-shell .pace-profile-card{border:0;border-radius:1.8rem;isolation:isolate;position:relative;overflow:hidden;background:var(--pace-surface-raised)}
 .pace-app-shell .pace-profile-card:has(button:hover){box-shadow:0 0 0 2px var(--pace-accent)}
 .pace-app-shell .pace-profile-card .pace-button{position:static;transform:none!important}
 .pace-app-shell .pace-profile-card button:after{position:absolute;inset:0;content:'';z-index:4}
@@ -34,13 +33,13 @@ body .pace-app-shell{background:radial-gradient(circle at 1px 1px,color-mix(in s
 .pulse-top{display:grid;grid-template-columns:1.15fr 1fr;gap:1rem}
 .pulse-hero,.pulse-week,.pulse-links a,.pace-app-shell .pace-training-panel,.pace-app-shell .foundation-content{background:var(--pace-surface);border:1px solid var(--pace-border-subtle);border-radius:1.65rem;min-width:0}
 .pulse-hero,.pulse-week{padding:clamp(1rem,2.4vw,1.6rem)}
-.pulse-hero{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 2% 10%,#745244,transparent 62%),linear-gradient(125deg,#473832,#242225 75%);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
-.pulse-hero:before{content:'';position:absolute;inset:-32% 53% 26% -11%;border:1px solid #ffcaa233;border-radius:50%;box-shadow:0 0 0 28px #ffcaa209,0 0 0 56px #ffcaa209;z-index:-1}
-.pulse-hero img{position:absolute;left:1%;top:1%;width:41%;height:84%;object-fit:contain;opacity:.82;z-index:-1;filter:sepia(.4) saturate(.8)}
-.pulse-hero small{color:#ffcca9;font-weight:700}
+.pulse-hero{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 2% 10%,#126362,transparent 62%),linear-gradient(125deg,#103956,#081a28 75%);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.pulse-hero:before{content:'';position:absolute;inset:-32% 53% 26% -11%;border:1px solid #40e0c033;border-radius:50%;box-shadow:0 0 0 28px #40e0c009,0 0 0 56px #40e0c009;z-index:-1}
+.pulse-hero img{position:absolute;left:1%;top:1%;width:41%;height:84%;object-fit:contain;opacity:.82;z-index:-1;filter:grayscale(1) brightness(1.7)}
+.pulse-hero small{color:#86f1df;font-weight:700}
 .pulse-hero h2{font-size:clamp(1.4rem,3.3vw,2.3rem);max-width:69%;font-weight:800;margin-block:.6rem;line-height:1.3}
-.pulse-hero p{font-size:.9rem;color:#e5dedb}
-.pulse-hero a{width:100%;margin-top:1.4rem;background:#ffbc96;color:#291a14;font-weight:800;justify-content:center;padding:.82rem;border-radius:2rem}
+.pulse-hero p{font-size:.9rem;color:#d9e8ff}
+.pulse-hero a{width:100%;margin-top:1.4rem;background:var(--gym-turquoise);color:#031320;font-weight:800;justify-content:center;padding:.82rem;border-radius:2rem}
 .pulse-week{display:grid;align-content:space-between;gap:1rem}
 .pulse-week a,.pulse-heading a{font-size:.85rem}
 .pulse-days,.pulse-stats{display:flex;align-items:center;justify-content:space-between;gap:.2rem}
@@ -52,13 +51,13 @@ body .pace-app-shell{background:radial-gradient(circle at 1px 1px,color-mix(in s
 .pulse-stats b{font-size:1.35rem;line-height:1.3}
 .pulse-heading h2{font-size:1.2rem;font-weight:800}
 .pulse-deck{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-block:.65rem}
-.pulse-folder{--tab:#b4d8ae;display:grid;gap:.7rem;position:relative;border-radius:1.25rem;padding:1.1rem;background:linear-gradient(145deg,color-mix(in srgb,var(--tab) 18%,#252527),#242426);isolation:isolate;color:#fff!important;box-shadow:0 -6px var(--tab),0 -11px color-mix(in srgb,var(--tab) 54%,#252527)}
-.pulse-folder:before{content:'';position:absolute;top:-18px;right:8%;width:35%;height:9px;background:color-mix(in srgb,var(--tab) 54%,#252527);border-radius:9px 9px 0 0;transform:skewX(-20deg)}
+.pulse-folder{--tab:#b4d8ae;display:grid;gap:.7rem;position:relative;border-radius:1.25rem;padding:1.1rem;background:linear-gradient(145deg,color-mix(in srgb,var(--tab) 18%,#0b1e2d),#081a28);isolation:isolate;color:#fff!important;box-shadow:0 -6px var(--tab),0 -11px color-mix(in srgb,var(--tab) 54%,#0b1e2d)}
+.pulse-folder:before{content:'';position:absolute;top:-18px;right:8%;width:35%;height:9px;background:color-mix(in srgb,var(--tab) 54%,#0b1e2d);border-radius:9px 9px 0 0;transform:skewX(-20deg)}
 .pulse-folder:nth-child(3n+2){--tab:#efb6c8}
 .pulse-folder:nth-child(3n){--tab:#a9c8ef}
 .pulse-folder span{justify-content:space-between;color:var(--tab);font-size:.9rem}
 .pulse-folder strong{font-size:1.15rem}
-.pulse-folder small{font-size:.82rem;color:#e1dfe0}
+.pulse-folder small{font-size:.82rem;color:#d9e8ff}
 .pulse-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem}
 .pulse-links a{padding:1.2rem .8rem;justify-content:center;font-size:.9rem;color:var(--pace-text);flex-wrap:wrap}
 .pulse-credit{text-align:center;direction:ltr}
@@ -80,7 +79,7 @@ body .pace-app-shell{background:radial-gradient(circle at 1px 1px,color-mix(in s
 .pulse-counter button{flex:none;border-radius:50%;width:44px;height:44px;background:var(--pace-bg);font-size:1.5rem;cursor:pointer}
 .pace-log-form .pulse-counter input{background:transparent;text-align:center;border:0;font-size:1.2rem;appearance:textfield}
 .pulse-counter input::-webkit-inner-spin-button{appearance:none}
-.pace-training .atlas-player svg{background:radial-gradient(ellipse,#343334,#19191a);fill:#fff2e4;height:clamp(17rem,46svh,30rem)}
+.pace-training .atlas-player svg{background:radial-gradient(ellipse,#12354a,#031320);fill:#c5fff4;height:clamp(17rem,46svh,30rem)}
 .pace-training .atlas-player button[aria-pressed=true],.pace-training .atlas button[aria-pressed=true]{background:var(--pace-accent);color:var(--pace-on-accent)}
 .pace-training .pace-rest-panel{background:#242824;border-color:#789574;color:#e3f3d9}
 .pace-training .pace-rest-panel strong{color:#c3dfab}
@@ -117,13 +116,13 @@ body .pace-app-shell{background:radial-gradient(circle at 1px 1px,color-mix(in s
 .pace-app-shell .pace-training-hero--personal>div{padding:0}
 .pace-app-shell .pace-training-hero--personal .pace-avatar--hero{width:56px;min-height:0;height:56px;align-self:center;mask-image:none}
 .pace-training .pace-exercise-list li button{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;text-align:start;column-gap:.8rem;padding:.55rem .65rem}
-.pace-training .pace-exercise-list button .pulse-thumb{display:grid;grid-row:span 2;place-items:center;overflow:hidden;border-radius:.9rem;width:52px;height:52px;background:#1a191b;color:#ffbc96}
+.pace-training .pace-exercise-list button .pulse-thumb{display:grid;grid-row:span 2;place-items:center;overflow:hidden;border-radius:.9rem;width:52px;height:52px;background:#031320;color:#40e0c0}
 .pace-training .pace-exercise-list button strong{padding-inline-end:1.75rem}
 .pulse-now{align-items:center}
-.pulse-now .pulse-mini{background:#1b191a;border-radius:1rem}
+.pulse-now .pulse-mini{background:#031320;border-radius:1rem}
 .pulse-pending{text-align:center;padding:25vh 1rem}
 .pulse-extra{color:var(--pace-accent-soft)}
-.pulse-hero img{filter:brightness(1.7) sepia(.35);opacity:.88}
+.pulse-hero img{opacity:.88}
 .pace-app-shell .pace-guest-banner{line-height:1.45}
 .pace-training .pace-workout-tabs button[aria-pressed=true]{background:var(--pace-accent);color:var(--pace-on-accent)}
 .pace-training .pace-training-panel summary{display:list-item}
