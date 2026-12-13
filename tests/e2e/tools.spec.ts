@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+test('filter movements, check plates, persist food and delete it',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+  await page.locator('a[href$="workout"]:visible').first().click();
+  await page.locator('.atlas summary').first().click();
+  await page.getByLabel('عضلهٔ هدف').selectOption('biceps');
+  await page.getByLabel('وسیلهٔ در دسترس').selectOption({label:'دمبل'});
+  await expect(page.locator('.atlas-list button')).toHaveText('hammer curl');
+  await page.getByText('محاسبهٔ وزنه، صفحه‌ها و رکورد تخمینی').click();
+  await page.getByLabel('وزن کل با میله').fill('82.5');
+  await expect(page.getByText(/صفحه‌های هر سمت/)).toContainText('۱٫۲۵');
+  const diary = page.getByText('دفتر روزانه · تغذیه و عکس پیشرفت');
+  await diary.click();
+  await page.getByLabel('نام غذا و مقدار مصرف').fill('سیب آزمایشی');
+  await page.getByLabel('تصویر اختیاری غذا').fill('apple');
+  for(const input of await page.locator('.gym-nutrients input').all()) await input.fill('12');
+  await page.getByRole('button',{name:'ذخیره در دفتر'}).click();
+  await expect(page.getByText('سیب آزمایشی')).toBeVisible();
+  await page.reload();
+  await diary.click();
+  await expect(page.getByText('سیب آزمایشی')).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByText('حذف از دفتر').click();
+  await expect(page.getByText('سیب آزمایشی')).toHaveCount(0);
+  await page.locator('summary').filter({hasText:'مدال‌های من'}).click();
+  await expect(page.locator('.gym-awards img')).toHaveCount(18);
+});

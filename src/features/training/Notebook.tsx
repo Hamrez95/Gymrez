@@ -1,0 +1,89 @@
+import Dexie, {type EntityTable} from 'dexie';
+import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
+import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useShellProfile} from '../../app/shellContext';
+import {faNumber} from './trainingModel';
+import foods from './foods.json';
+
+type Entry = {id:string; scope:string; day:string; title:string; image?:File; icon?:string; nutrients?:number[]};
+const db = new Dexie('gymrez-device-notebook') as Dexie & {entries:EntityTable<Entry,'id'>};
+db.version(1).stores({entries:'id,[scope+day]'});
+const fields=['کالری','پروتئین (گرم)','کربوهیدرات (گرم)','چربی (گرم)'];
+function Picture({file}:{file:File}){
+  const image=useRef<HTMLImageElement>(null);
+  useEffect(()=>{
+    const source=URL.createObjectURL(file);
+    if(image.current) image.current.src=source;
+    return ()=>URL.revokeObjectURL(source);
+  },[file]);
+  return <img className="gym-photo" ref={image} alt="عکس پیشرفت"/>;
+}
+export function Notebook(){
+  const {activeProfile,userId}=useShellProfile();
+  const scope=JSON.stringify([userId??'guest',activeProfile?.householdId,activeProfile?.id]);
+  return <DeviceLog key={scope} scope={scope}/>;
+}
+function DeviceLog({scope}:{scope:string}){
+  const [day,setDay]=useState(()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date()));
+  const [photo,setPhoto]=useState(false);
+  const [icon,setIcon]=useState('');
+  const [issue,setIssue]=useState('');
+  const queryKey=['device-notebook',scope,day];
+  const client=useQueryClient();
+  const rows=useQuery({queryKey,queryFn:()=>db.entries.where('[scope+day]').equals([scope,day]).toArray(),gcTime:0});
+  const change=useMutation({mutationFn:async (value:Entry|string)=>{
+    if(typeof value==='string') await db.transaction('rw',db.entries,async()=>{
+      const record=await db.entries.get(value);
+      if(record?.scope===scope) await db.entries.delete(value);
+    });
+    else await db.entries.add(value);
+  },onSuccess:()=>client.invalidateQueries({queryKey:['device-notebook',scope]})});
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    const form=event.currentTarget;
+    const data=new FormData(form);
+    const title=String(data.get('title')).trim();
+    if(!title || !day) return setIssue('عنوان و تاریخ را وارد کن.');
+    const item:Entry={id:crypto.randomUUID(),day,scope,title};
+    if(photo){
+      const file=data.get('image');
+      if(!(file instanceof File) || !file.size || file.size>10*1024*1024 || !['image/png','image/jpeg','image/webp'].includes(file.type)) return setIssue('عکس PNG، JPEG یا WebP تا ۱۰ مگابایت انتخاب کن.');
+      item.image=file;
+    }else{
+      item.nutrients=fields.map(name=>Number(data.get(name)));
+      if(foods.includes(icon)) item.icon=icon;
+    }
+    setIssue('');
+    try {await change.mutateAsync(item);form.reset();setIcon('');} catch {setIssue('ذخیره انجام نشد. فضای مرورگر را بررسی کن.');}
+  }
+  const entries=rows.data??[];
+  return <details className="pace-training-panel atlas">
+    <summary>دفتر روزانه · تغذیه و عکس پیشرفت</summary>
+    <p>فقط در همین مرورگر و پروفایل ذخیره می‌شود. در حالت مهمان هرکس به این مرورگر دسترسی دارد می‌تواند پروفایل را باز کند. پاک کردن داده‌های مرورگر، دفتر را پاک می‌کند.</p>
+    <div className="atlas-fields">
+      <input aria-label="تاریخ دفتر" type="date" disabled={change.isPending} value={day} onChange={e=>setDay(e.target.value)}/>
+      <button type="button" disabled={change.isPending} onClick={()=>{setPhoto(!photo);setIssue('');setIcon('');}}>{photo?'ثبت خوراک':'ثبت عکس پیشرفت'}</button>
+    </div>
+    <form key={String(photo)+day} className="pace-log-form" onSubmit={submit}>
+      <label>{photo?'یادداشت عکس':'نام غذا و مقدار مصرف'}<input name="title" required maxLength={180}/></label>
+      {photo?<input aria-label="تصویر پیشرفت" type="file" name="image" required accept="image/jpeg,image/png,image/webp"/>:<>
+        <label>تصویر اختیاری غذا · جست‌وجوی انگلیسی<input list="food-options" value={icon} onChange={e=>setIcon(e.target.value)}/></label>
+        <datalist id="food-options">{foods.map(id=><option key={id} value={id}/>)}</datalist>
+        {foods.includes(icon)&&<img width="80" alt={icon} src={import.meta.env.BASE_URL+'illustrations/food/'+icon+'.webp'}/>}
+        <p>مقادیر کل سهم مصرفی را وارد کن. انتخاب عکس ارزش غذایی را تعیین نمی‌کند.</p>
+        <div className="gym-nutrients">{fields.map(name=><label key={name}>{name}<input required type="number" step="0.1" min="0" max="100000" inputMode="decimal" name={name}/></label>)}</div>
+      </>}
+      <button disabled={change.isPending||!day}>ذخیره در دفتر</button>
+    </form>
+    {(issue||rows.isError||change.isError)&&<p role="alert">{issue||'دسترسی به دفتر انجام نشد.'}</p>}
+    {rows.isSuccess&&<p>مجموع روز · {fields.map((field,i)=>field+' '+faNumber.format(entries.reduce((sum,row)=>sum+(row.nutrients?.[i]??0),0))).join(' · ')}</p>}
+    {entries.map(row=><article key={row.id} className="pace-training-panel">
+      <strong>{row.title}</strong>
+      {row.image&&<Picture file={row.image}/>}
+      {row.icon&&foods.includes(row.icon)&&<img width="72" alt={row.icon} src={import.meta.env.BASE_URL+'illustrations/food/'+row.icon+'.webp'}/>}
+      {row.nutrients&&<small>{row.nutrients.map((n,i)=>fields[i]+' '+faNumber.format(n)).join(' · ')}</small>}
+      <button type="button" disabled={change.isPending} onClick={()=>{if(window.confirm('این مورد از دفتر حذف شود؟'))change.mutate(row.id)}}>حذف از دفتر</button>
+    </article>)}
+    <small>Based on GymMane by InlitX · <a href={import.meta.env.BASE_URL+'illustrations/NOTICE.txt'}>منابع و مجوز تصاویر</a></small>
+  </details>;
+}

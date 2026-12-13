@@ -39,3 +39,13 @@ The user confirmed the supplied anatomical figure as the permanent character/sty
 
 ## Movement atlas · 2026-12-13
 Training now includes 473 on-demand illustrations, keyword and equipment search, and exact-label playback. See EXERCISE_MEDIA.md for attribution, scope, limitations and the visual deviation. Production preview checks cover desktop and mobile, reduced motion and offline retrieval. Anatomical video coverage and full visual parity remain open.
+
+## GymMane expansion · 2026-12-13
+PR #41 merged after Quality 92. New features on the next branch include a curated 14-muscle selector and equipment suggestions, 18 history-derived badges, bar loading, volume, conversion and Epley estimate, a local per-profile notebook with manual meal totals and dated photo entries. Run npm run dev or npm run build to verify and unpack all 1015 original images from vendor/gymmane (561 food, 410 badge frames, 24 general, 7 seasonal, 13 icon assets). The app uses selected assets only. Preserve the existing Gymrez brand.
+
+Remaining work for the ongoing goal:
+1. Verify CI, Pages, real mobile layouts, profile separation and private sync. The device notebook is not a secure vault. Never silently upload its existing photos. Add authenticated private storage, scoped RLS, explicit opt-in migration, offline sync and conflict tests. Extend dated photo browsing and comparison.
+2. Connect suggestions to variant-safe substitutions and editing, test history immutability and idempotent imports. Extend Persian metadata and exact demo coverage.
+3. Add more equipment profiles, calculators, earned badge types and interactive badge art. Food thumbnails are not nutrition data. Extend validated nutrition entry, history and goals.
+4. Implement a tested smartwatch companion for workout controls, rest and reconnect. Do not equate a narrow web viewport with device validation.
+5. Finish PACE visual checks, accessibility, end-to-end testing and deployed verification before closing the goal.

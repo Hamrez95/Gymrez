@@ -11,3 +11,4 @@ docs/implementation/evidence/T01/*-panel-*.png
 
 # Supabase CLI local state
 supabase/.temp/
+/public/illustrations/

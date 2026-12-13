@@ -4,6 +4,9 @@ import { useReducedMotion } from 'motion/react';
 import { catalog, lookup } from './atlas';
 import { faNumber } from './trainingModel';
 import './atlas.css';
+import { choices } from './discovery';
+import { MuscleMap } from './MuscleMap';
+import { muscleLabels, type Muscle } from './trainingModel';
 
 const root = import.meta.env.BASE_URL + 'atlas/';
 export function PosePlayer({ id }: { id:string }) {
@@ -43,19 +46,43 @@ export function MovementAtlas() {
   const [query,setQuery] = useState('');
   const [gear,setGear] = useState('');
   const [selected,select] = useState('bulgarian-split-squat');
-  const results = lookup(query,gear);
+  const [muscle,pick] = useState<Muscle | ''>('');
+  const [equipment,equip] = useState('');
+  const options = muscle ? Object.entries(choices[muscle]) : [];
+  const matches = options.filter(([key]) => !equipment || key === equipment).map(([,value])=>value);
+  const results = muscle ? catalog.filter(item=>matches.includes(item.id)) : lookup(query,gear);
+  function choose(value:Muscle|'') {
+    pick(value);
+    equip('');
+    setQuery('');
+    setGear('');
+  }
   const current = results.find(item => item.id === selected) ?? results[0];
   return <details className="pace-training-panel atlas" onToggle={e => setOpen(e.currentTarget.open)}>
     <summary>بانک حرکات · {faNumber.format(catalog.length)} تصویر آموزشی</summary>
     {open && <>
+      <details className="atlas-map">
+        <summary>انتخاب از روی نقشهٔ عضلات</summary>
+        <MuscleMap primary={muscle?[muscle]:[]} assists={[]} onPick={choose}/>
+      </details>
       <div className="atlas-fields">
+        <select aria-label="عضلهٔ هدف" value={muscle} onChange={e=>choose(e.target.value as Muscle|'')}>
+          <option value="">همهٔ عضلات</option>
+          {Object.entries(muscleLabels).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+        </select>
+        {muscle && <select aria-label="وسیلهٔ در دسترس" value={equipment} onChange={e=>equip(e.target.value)}>
+          <option value="">همهٔ پیشنهادها</option>
+          {options.map(([key])=><option key={key}>{key}</option>)}
+        </select>}
+      </div>
+      {!muscle && <div className="atlas-fields">
         <input type="search" aria-label="جستجوی حرکت" placeholder="نام انگلیسی یا کلیدواژه فارسی" value={query} onChange={e => setQuery(e.target.value)}/>
         <select aria-label="تجهیزات در نام حرکت" value={gear} onChange={e => setGear(e.target.value)}>
           <option value="">همه تجهیزات</option>
           {Object.entries({dumbbell:'دمبل',barbell:'هالتر',cable:'سیم‌کش',machine:'دستگاه',smith:'اسمیت',kettlebell:'کتل‌بل',ring:'حلقه'}).map(([id,title]) => <option key={id} value={id}>{title}</option>)}
         </select>
-      </div>
-      <small role="status">{faNumber.format(results.length)} نتیجه · فیلتر تجهیزات بر اساس نام حرکت است</small>
+      </div>}
+      <small role="status">{faNumber.format(results.length)} نتیجه · {muscle?'پیشنهادهای منتخب برای این عضله، برای جست‌وجوی کامل «همهٔ عضلات» را بزن.':'فیلتر تجهیزات بر اساس نام حرکت است'}</small>
       {current ? <div className="pace-training-grid">
         <div><h3 dir="ltr">{current.name}</h3><PosePlayer key={current.id} id={current.id}/></div>
         <div className="atlas-list" key={gear+':'+query} dir="ltr">{results.map(item => <button type="button" key={item.id} aria-pressed={current === item} onClick={() => select(item.id)}>{item.name}</button>)}</div>

@@ -13,3 +13,14 @@
 .atlas-player figcaption {margin-top:.7rem;font-size:.76rem;color:var(--pace-text-muted)}
 .atlas-player a {text-decoration:underline}
 @media(max-width:700px){.atlas-list{max-height:12rem}.atlas-fields{grid-template-columns:1fr}}
+.atlas-fields,.atlas-map {margin-block:.65rem}
+.atlas .pace-muscle-map__views svg {height:15rem}
+.atlas-map {border-bottom:1px solid var(--pace-border-subtle);padding-bottom:.65rem}
+.gym-awards {display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.6rem}
+.gym-awards figure {display:grid;justify-items:center;gap:.3rem;background:var(--pace-bg);padding:.5rem;border-radius:.75rem;text-align:center}
+.gym-awards img {width:6rem;height:6rem;object-fit:contain}
+.gym-awards progress {width:100%;accent-color:#448cff}
+.gym-nutrients {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.gym-photo {width:100%;max-height:28rem;object-fit:contain}
+.atlas article {margin-block:.65rem;overflow-wrap:anywhere}
+.atlas .pace-log-form {margin-block:.75rem}
