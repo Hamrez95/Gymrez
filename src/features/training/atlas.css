@@ -29,3 +29,8 @@
 .gym-compare select {width:100%}
 .gym-compare img {height:clamp(10rem,34vw,27rem);background:var(--pace-bg);border-radius:.65rem}
 .gym-compare .gym-nutrients {margin-top:1rem}
+.diary-totals {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr));gap:.5rem;margin-block:.6rem}
+.diary-totals div {background:var(--pace-surface-raised);border-radius:1rem;padding:.75rem}
+.diary-totals dt {font-size:.82rem;color:var(--pace-text-muted)}
+.diary-totals dd {font-size:1.35rem;font-weight:800;margin:0;color:var(--pace-accent);overflow-wrap:anywhere}
+#diary .pace-log-form button[type=submit],#diary .pace-log-form button:not([type]) {background:var(--pace-accent);color:var(--pace-on-accent);font-weight:800}
