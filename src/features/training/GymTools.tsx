@@ -1,25 +1,26 @@
 import { useState } from 'react';
 import { plates } from './discovery';
-import { faNumber, type Workout } from './trainingModel';
-import { workoutAnalytics } from './workoutAnalytics';
+import { faDate, faNumber, type Workout } from './trainingModel';
+import { trainingAwards } from './workoutAnalytics';
 
 const number = new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format;
 const root = import.meta.env.BASE_URL+'illustrations/';
 export function Awards({ history }: {history: Workout[]}) {
-  const stats = workoutAnalytics(history);
-  const goals: [string,number,string,number][] = [
-    ['firstWorkout',1,'جلسه',stats.sessions],
-    ...[10,50,100,365,500,1000].map(n=>['workouts'+n,n,'جلسه',stats.sessions] as [string,number,string,number]),
-    ...[100,1000,10000].map(n=>['sets'+n,n,'ست',stats.sets] as [string,number,string,number]),
-    ...[10,50,100,500].map(n=>['hours'+n,n,'ساعت',Math.floor(stats.minutes/60)] as [string,number,string,number]),
-    ...[1,10,100,1000].map(n=>[n===1?'tonne1':'tonnes'+n,n,'تن حجم تمرین',Math.floor(stats.volume/1000)] as [string,number,string,number]),
-  ];
-  return <details id="awards" className="pace-training-panel"><summary>مدال‌های من · {number(goals.filter(([,goal,,value])=>value>=goal).length)} از {number(goals.length)}</summary>
-    <div className="gym-awards">{goals.map(([key,target,unit,value])=><figure key={key}>
-      <img loading="lazy" alt={value>=target?'کسب شده':'قفل'} src={root+'badges/'+key+(value>=target?'':'_off')+'.webp'}/>
+  const goals=trainingAwards(history);
+  const [filter,setFilter]=useState('همه');
+  const earned=goals.filter(goal=>goal.earnedAt!==undefined).length;
+  const visible=goals.filter(goal=>filter==='همه'||(filter==='کسب‌شده')===(goal.earnedAt!==undefined));
+  return <details id="awards" className="pace-training-panel"><summary>مدال‌های من · {number(earned)} از {number(goals.length)}</summary>
+    <div role="group" aria-label="فیلتر مدال‌ها" className="gym-award-tabs">
+      {['همه','کسب‌شده','در مسیر'].map(label=><button type="button" key={label} aria-pressed={filter===label} onClick={()=>setFilter(label)}>{label}</button>)}
+    </div>
+    <p>مبنای محاسبه، جلسه‌های پایان‌یافته با ست ثبت‌شده است. روزهای پیاپی از طولانی‌ترین زنجیرهٔ روزهای تمرین به وقت تهران به دست می‌آید.</p>
+    {!visible.length&&<p role="status">{filter==='کسب‌شده'?'هنوز مدالی کسب نشده است.':'همهٔ مدال‌ها را کسب کرده‌ای.'}</p>}
+    <div className="gym-awards">{visible.map(({key,target,unit,value,earnedAt})=><figure key={key}>
+      <img loading="lazy" alt={earnedAt!==undefined?'کسب شده':'قفل'} src={root+'badges/'+key+(earnedAt!==undefined?'':'_off')+'.webp'}/>
       <figcaption>{number(target)} {unit}</figcaption>
-      <progress aria-label={unit} max={target} value={Math.min(target,value)}/>
-      <small>{value>=target?'کسب شد':number(target-value)+' '+unit+' تا مدال'}</small>
+      <progress aria-label={number(target)+' '+unit} max={target} value={Math.min(target,value)}/>
+      <small>{earnedAt!==undefined?'کسب شد · '+faDate.format(earnedAt):number(value)+' از '+number(target)}</small>
     </figure>)}</div>
     <small>Based on GymMane by InlitX · <a href={root+'NOTICE.txt'}>منابع تصاویر</a> · <a href={root+'LICENSE'}>GPL-3.0</a></small>
   </details>;
