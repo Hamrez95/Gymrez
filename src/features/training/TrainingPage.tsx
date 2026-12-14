@@ -13,7 +13,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Button, SegmentProgress } from '../../shared/design/components';
 import { archiveKey, cancelEmptyWorkout, readArchive, readWorkouts, readSavedWorkouts, startWorkout, updateWorkout, workoutKey } from '../programs/localProgramArchive';
 import { ExerciseDemo } from './ExerciseDemo';
-import { previousPerformance } from './workoutAnalytics';
+import { previousPerformance, priorRound } from './workoutAnalytics';
 import { SuccessMark } from '../../shared/design/SuccessMark';
 import { useShellProfile } from '../../app/shellContext';
 import { ProfileAvatar } from '../../shared/design/ProfileAvatar';
@@ -227,7 +227,8 @@ function ExerciseDetails({ exercise }: { exercise: Exercise }) {
 function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workout: Workout; history: Workout[]; savedAction: number; busy: boolean; commit: (action: () => Promise<unknown>) => Promise<void> }) {
   const tasks = trainingTasks(workout.day);
   const task = tasks[workout.sets.length];
-  const previous = task ? previousPerformance([workout, ...history], task.exercise.label) : undefined;
+  const reference = task ? priorRound(history, workout, task) : undefined;
+  const previous = reference ?? (task ? previousPerformance([workout], task.exercise.label) : undefined);
   const [params,setParams]=useSearchParams();
   const compact=params.get('watch')==='1';
   const {activeProfile,userId}=useShellProfile();
@@ -297,9 +298,9 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
         </div>
       </div>}
       {compact && !task && <p>همهٔ ست‌ها ثبت شدند. برای پایان جلسه از نمای ساعت خارج شو.</p>}
-      {task && <form hidden={compact&&rest>0} className="pace-log-form" key={[workout.sets.length, previous?.amount, previous?.weight].join(':')} onSubmit={save}>
+      {task && <form hidden={compact&&rest>0} className="pace-log-form" key={workout.sets.length} onSubmit={save}>
 
-        {previous && <p className="pace-previous-set">آخرین عملکرد ثبت‌شده: {number(previous.amount)} {task.exercise.unit === 'seconds' ? 'ثانیه' : 'تکرار'}{previous.weight !== undefined && <> × {number(previous.weight)} کیلوگرم</>}</p>}
+        {previous && <p className="pace-previous-set">{reference ? 'ست ' + number(task.round) + ' در ' + faDate.format(reference.started) : 'ست قبلی همین جلسه'} · {number(previous.amount)} {task.exercise.unit === 'seconds' ? 'ثانیه' : 'تکرار'}{task.exercise.unit === 'reps' && previous.weight !== undefined && <> × {number(previous.weight)} کیلوگرم</>}</p>}
         <Counter label={task.exercise.unit==='seconds'?'زمان (ثانیه)':'تکرار'} name="amount" value={previous?.amount} />
         {task.exercise.unit === 'reps' && <>
           <Counter label="وزنه (کیلوگرم)" name="weight" value={previous?.weight} />

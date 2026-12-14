@@ -157,3 +157,6 @@ Move exercises or entire supersets before starting. Order persists with optional
 
 ### Personalized day cards
 Home and Programs read saved starter options by account, household, profile and day. Edited days show actual rounds and the first exercise instead of a fixed duration. Direct links and active snapshots remain independent. Browser regression covers both decks and reopening the edited day.
+
+### Matching set history
+The player looks up the same round, movement label and unit from prior completed snapshots within the profile, even after reordering. Falls back to the current session when no historical round matches. Browser tests distinguish initial and later reps from a manual edit.
