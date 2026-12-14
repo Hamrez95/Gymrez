@@ -1,10 +1,11 @@
+import { decimalInput } from './platePlan';
 import { useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Button } from '../../shared/design/components';
 import { measurementKey, readMeasurements, saveMeasurement } from '../programs/localProgramArchive';
-import { faDate, faNumber, tehranDate, type Measurement } from './trainingModel';
+import { measurementSchema, faDate, faNumber, tehranDate, type Measurement } from './trainingModel';
 import { TrainingInsights } from './TrainingInsights';
 import { useShellProfile } from '../../app/shellContext';
 import { ProfileAvatar } from '../../shared/design/ProfileAvatar';
@@ -56,10 +57,20 @@ export function BodyProgress({ profileId }: { profileId: string }) {
     setBusy(true);
     const data = new FormData(event.currentTarget);
     const date = String(data.get('date'));
-    const values = Object.fromEntries(formMetrics.flatMap(field => {
-      const value = data.get(field);
-      return value ? [[field, Number(value)]] : [];
-    }));
+    const values: Record<string, number> = {};
+    for (const field of formMetrics) {
+      const raw = String(data.get(field) ?? '').trim();
+      if (!raw && field !== 'weight') continue;
+      const number = decimalInput(raw);
+      if (!measurementSchema.shape[field].safeParse(number).success) {
+        setError('مقدار «' + metrics[field][0] + '» معتبر نیست. عددی با حداکثر دو رقم اعشار وارد کن.');
+        const input = event.currentTarget.elements.namedItem(field);
+        if (input instanceof HTMLInputElement) input.focus();
+        setBusy(false);
+        return;
+      }
+      values[field] = number;
+    }
     const previous = readings.find(entry => entry.date === date && entry.source === 'ثبت دستی');
     if (previous) {
       setError('برای این تاریخ یک اندازه‌گیری دستی ثبت شده است. تاریخ دیگری انتخاب کن.');
@@ -67,13 +78,14 @@ export function BodyProgress({ profileId }: { profileId: string }) {
       return;
     }
     try {
-      await saveMeasurement(profileId, { ...values, date, source: 'ثبت دستی', weight: Number(data.get('weight')) });
+      await saveMeasurement(profileId, { ...values, date, source: 'ثبت دستی', weight: values.weight });
       await queryClient.invalidateQueries({ queryKey: key });
+      setSelectedDate('');
       setFormOpen(false);
       setError('');
       setNotice(userId ? 'اندازه‌گیری روی دستگاه ذخیره شد؛ وضعیت ارسال به سرور در بخش همگام‌سازی است.' : 'اندازه‌گیری در همین مرورگر ذخیره شد.');
     } catch {
-      setError('مقادیر واردشده را بررسی کن. اندازه‌گیری ذخیره نشد.');
+      setError('ذخیره انجام نشد. اتصال و فضای مرورگر را بررسی کن و دوباره تلاش کن.');
     } finally {
       setBusy(false);
     }
@@ -82,7 +94,7 @@ export function BodyProgress({ profileId }: { profileId: string }) {
   return <section className="pace-training">
     <header className="pace-training-hero pace-training-hero--personal"><div><h1>بدن من، مسیر من</h1>{latest && <p>آخرین اندازه‌گیری · {faDate.format(new Date(latest.date))} · {latest.source}</p>}</div>{activeProfile && <ProfileAvatar profile={activeProfile} hero />}</header>
     <TrainingInsights key={profileId} profileId={profileId} />
-    {query.isError && <p role="alert">دریافت اندازه‌ها انجام نشد. اتصال را بررسی کن.</p>}
+    {query.isError && <p role="alert">دریافت اندازه‌ها انجام نشد. اتصال را بررسی کن. <Button loading={query.isFetching} onClick={() => void query.refetch()}>دریافت دوبارهٔ اندازه‌ها</Button></p>}
     {latest && <div className="pace-body-stats">{(['weight', 'bmi', 'fat', 'muscle'] as const).map(field => {
       const value = metricValue(latest, field);
       return value === undefined ? null : <div key={field}><span>{metrics[field][0]}</span><strong>{metricText(value, field)}</strong></div>;
@@ -103,7 +115,7 @@ export function BodyProgress({ profileId }: { profileId: string }) {
         {formOpen && <form className="pace-log-form pace-measure-form" onSubmit={save}>
           <label>تاریخ<input type="date" name="date" defaultValue={tehranDate()} max={tehranDate()} required /></label>
           {formMetrics.map(field => <label key={field}>{metrics[field].filter(Boolean).join(' · ')}
-            <input type="number" name={field} required={field === 'weight'} min={field === 'weight' ? 10 : 0} step="0.1" inputMode="decimal" />
+            <input type="text" name={field} required={field === 'weight'} dir="ltr" inputMode="decimal" />
           </label>)}
           <Button type="submit" loading={busy}>ذخیرهٔ اندازه‌گیری</Button>
         </form>}
@@ -137,8 +149,19 @@ function TrendChart({ points, metric, selectedDate, onSelect }: {
   }));
   const line = coords.map(({ x, y }) => x + ',' + y).join(' ');
   const selected = coords.find(p => p.date + p.source === selectedDate) ?? coords.at(-1)!;
+  const previous = [...coords].reverse().find(p => p.source === selected.source && p.date < selected.date);
+  const delta = previous ? selected.value - previous.value : 0;
+  const magnitude = Math.abs(delta);
+  const rounded = Math.max(0.1, magnitude);
+  const amount = metric === 'fat' ? faNumber.format(rounded) + ' واحد درصد' : metricText(rounded, metric);
+  const difference = delta === 0 ? 'بدون تغییر'
+    : (magnitude < 0.05 ? 'کمتر از ' : '') + amount + (delta > 0 ? ' افزایش' : ' کاهش');
   return <div className="pace-body-chart">
     <div className="pace-chart-reading"><strong>{metricText(selected.value, metric)}</strong><span>{faDate.format(new Date(selected.date))}</span></div>
+    {previous && <p className="gym-progress-change" role="status">
+      <strong>{difference}</strong>
+      {' نسبت به ' + faDate.format(new Date(previous.date)) + ' · ' + previous.source}
+    </p>}
     <svg viewBox="0 0 360 150" role="img" aria-label={'نمودار ' + metrics[metric][0]}>
       {[27, 55, 83, 111, 138].map(y => <line key={y} x1="16" x2="343" y1={y} y2={y} className="pace-chart-gridline" />)}
       {points.length > 1 && <motion.polyline key={metric} points={line} fill="none" className="pace-chart-line" initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} />}

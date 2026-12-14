@@ -148,3 +148,6 @@ A duplicate write now requires matching metrics under the same household, profil
 
 ### Resume across competing sessions
 Keep the queued active workout visible across remote refresh, offline restart and explicit resolution of another session. Apply remaining writes over the fetched server history in creation order. Synthetic IndexedDB tests cover conflicting starts and independent recovery.
+
+### Progress readings
+Manual measurement fields accept Persian, Arabic and Latin decimals and focus invalid entries. The chart compares with the preceding dated reading from the same source. Fat changes use percentage points. Browser coverage includes validation, reload and chart navigation with synthetic readings.
