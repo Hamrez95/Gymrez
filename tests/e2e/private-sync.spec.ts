@@ -338,3 +338,40 @@ test('watch browser logs a set offline and restores paused rest across devices',
     await expect(watch.getByRole('button',{name:'پایان و ذخیرهٔ جلسه'})).toBeVisible();
   }finally{await wrist.close();}
 });
+
+test('installed deep links use the public shell without waiting for a stalled document',async({page,context},info)=>{
+  test.skip(info.project.name!=='pwa-offline','Requires the built service worker');
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+  await page.evaluate(async()=>{
+    await navigator.serviceWorker.ready;
+    if(!navigator.serviceWorker.controller) await new Promise<void>(resolve=>navigator.serviceWorker.addEventListener('controllerchange',()=>resolve(),{once:true}));
+  });
+  const path='/workout/?plan=three&day=2&preview=1';
+  let documentHits=0;
+  await context.route('**/workout/**',async route=>{
+    documentHits++;
+    await new Promise(resolve=>setTimeout(resolve,8000));
+    await route.abort().catch(()=>{});
+  });
+  const response=await page.goto(path,{waitUntil:'domcontentloaded',timeout:6000});
+  expect(response?.fromServiceWorker()).toBe(true);
+  await expect(page.locator('.pace-workout-tabs button').nth(2)).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#pulse-list li')).toHaveCount(9);
+  expect(documentHits).toBe(0);
+  await context.unroute('**/workout/**');
+  // Simulate storage eviction. Recover from the clean base URL only.
+  await page.evaluate(async()=>{
+    for(const name of await caches.keys())if(name.startsWith('gymrez-shell-'))await (await caches.open(name)).delete('/');
+  });
+  let repairs=0;
+  await context.route('http://127.0.0.1:4174/',route=>{repairs++;return route.continue();});
+  await page.reload();
+  await expect(page.locator('.pace-workout-tabs button').nth(2)).toHaveAttribute('aria-pressed','true');
+  expect(repairs).toBe(1);
+  expect(await page.evaluate(async()=>Boolean(await caches.match('/')))).toBe(true);
+  expect(await page.evaluate(async()=>Boolean(await caches.match(location.href)))).toBe(false);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#pulse-list li')).toHaveCount(9);
+});

@@ -30,13 +30,30 @@ const ASSETS = ${JSON.stringify(assets)};
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...ASSETS,BASE]))));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('gymrez-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
 self.addEventListener('message', event => { if(event.data === 'SKIP_WAITING') self.skipWaiting(); });
-const cachedShell = () => caches.open(CACHE).then(cache => cache.match(BASE, {ignoreVary:true})).then(response => response || new Response('برای دریافت اولیهٔ اپ به اینترنت وصل شو.', {status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}}));
+// Serve only the public entry document. React resolves the original URL and
+// the account guard still fetches membership independently of this cache.
+const entries = new Set(['','dashboard','programs','workout','progress','profile','login']);
+async function appShell(){
+  const cache=await caches.open(CACHE).catch(()=>null);
+  const local=await cache?.match(BASE,{ignoreVary:true}).catch(()=>undefined);
+  if(local)return local;
+  try{
+    const response=await fetch(BASE,{cache:'no-cache',credentials:'omit'});
+    if(response.status===200 && response.headers.get('content-type')?.startsWith('text/html')){
+      if(cache)await cache.put(BASE,response.clone()).catch(()=>{});
+      return response;
+    }
+  }catch{ /* The browser may have evicted the shell while offline. */ }
+  return new Response('برای دریافت اولیهٔ اپ به اینترنت وصل شو.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+}
 self.addEventListener('fetch', event => {
  if(event.request.method !== 'GET') return;
  const url = new URL(event.request.url);
  if(url.origin !== self.location.origin) return;
  if(event.request.mode === 'navigate') {
-  event.respondWith(fetch(event.request).then(response => response.ok ? response : cachedShell()).catch(cachedShell));
+  if(!url.pathname.startsWith(BASE))return;
+  const path=url.pathname.slice(BASE.length).replace(/[/]$/,'');
+  if(entries.has(path)||/^dashboard[/][a-f0-9-]{36}$/i.test(path))event.respondWith(appShell());
  } else if(url.pathname.startsWith(BASE) && !url.search && (ART[url.pathname] || /^(atlas\\/[a-z0-9-]+[.]txt|illustrations\\/(poses\\/[a-z0-9-]+[.]svg|img\\/runner[.]png))$/.test(url.pathname.slice(BASE.length)))) {
   event.respondWith(caches.open(CACHE).then(async cache => {
     const hit = await cache.match(event.request);
