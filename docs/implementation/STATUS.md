@@ -139,3 +139,6 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-14 — installed navigation on slow connections
 - Known app routes use the installed public entry HTML first. Preserve the requested URL for routing and membership checks. Never store query-specific HTML. If evicted, try to restore only the clean base document. Unknown URLs pass through.
 - Built Chromium regression stalls the third-day document request, checks service worker response, evicts the shell, tests clean repair and reloads offline. Initial installation still needs a working network. Existing synthetic private sync and re-entry tests remain required.
+
+### Meal portions
+Notebook accepts Persian, Arabic and Latin decimals for direct totals or nutrition per 100 g. Original label values and consumed weight stay in the local entry for offline edits. Browser coverage includes invalid weight, reload and recalculation.

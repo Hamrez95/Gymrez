@@ -1,3 +1,4 @@
+import {mealValues} from './portion';
 import {openPhoto,sealPhoto,verifiedSeal,type SealedPhoto} from './photoVault';
 import Dexie, {type EntityTable} from 'dexie';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
@@ -6,10 +7,27 @@ import {useShellProfile} from '../../app/shellContext';
 import {faNumber} from './trainingModel';
 import foods from './foods.json';
 
-type Entry = {id:string; revision?:number; scope:string; day:string; title:string; image?:File; sealed?:SealedPhoto; icon?:string; nutrients?:number[]};
+type Entry = {id:string; revision?:number; scope:string; day:string; title:string; image?:File; sealed?:SealedPhoto; icon?:string; nutrients?:number[]; portion?:{grams:number;per100:number[]}};
 const db = new Dexie('gymrez-device-notebook') as Dexie & {entries:EntityTable<Entry,'id'>};
 db.version(1).stores({entries:'id,[scope+day]'});
 const fields=['کالری','پروتئین (گرم)','کربوهیدرات (گرم)','چربی (گرم)'];
+function readMeal(data:FormData){
+  return mealValues(fields.map(name=>String(data.get(name))),data.get('basis')==='100'?String(data.get('grams')):undefined);
+}
+
+function MealFields({entry}:{entry?:Entry}){
+  const [scaled,setScaled]=useState(!!entry?.portion);
+  const [preview,setPreview]=useState(entry?.nutrients);
+  return <div onInput={event=>setPreview(readMeal(new FormData(event.currentTarget.closest('form')!))?.nutrients)}>
+    <label>مبنای ارزش غذایی<select name="basis" defaultValue={scaled?'100':'total'} onChange={event=>setScaled(event.target.value==='100')}>
+      <option value="total">کل سهم مصرفی</option><option value="100">هر ۱۰۰ گرم</option>
+    </select></label>
+    {scaled&&<label>وزن مصرفی (گرم)<input required inputMode="decimal" name="grams" defaultValue={entry?.portion?.grams}/></label>}
+    <p>{scaled?'مقادیر روی برچسب برای هر ۱۰۰ گرم را وارد کن.':'مقادیر کل سهم مصرفی را وارد کن.'} انتخاب عکس ارزش غذایی را تعیین نمی‌کند.</p>
+    <div className="gym-nutrients">{fields.map((name,i)=><label key={name}>{name}<input defaultValue={(entry?.portion?.per100??entry?.nutrients)?.[i]} required inputMode="decimal" name={name}/></label>)}</div>
+    {scaled&&preview&&<output>سهم مصرفی · {preview.map((n,i)=>fields[i]+' '+faNumber.format(n)).join(' · ')}</output>}
+  </div>;
+}
 class StaleEntry extends Error {}
 class PhotoDecodeError extends Error {}
 function Picture({file}:{file:File}){
@@ -215,13 +233,14 @@ function DeviceLog({scope}:{scope:string}){
       if(!after)await db.entries.delete(record.id);
       else {
         if(!record.nutrients || record.image || !after.nutrients)throw new StaleEntry();
-        await db.entries.put({...record,title:after.title,icon:after.icon,nutrients:after.nutrients,revision:(record.revision??0)+1});
+        await db.entries.put({...record,title:after.title,icon:after.icon,nutrients:after.nutrients,portion:after.portion,revision:(record.revision??0)+1});
       }
     });
     else {
       await db.entries.add(value);
     }
   },onSuccess:()=>client.invalidateQueries({queryKey:['device-notebook',scope]})});
+  const [mealKey,setMealKey]=useState(0);
   function leaveEditor(){
     setEditing(undefined);
     setIcon('');
@@ -240,7 +259,9 @@ function DeviceLog({scope}:{scope:string}){
       if(!(file instanceof File) || !file.size || file.size>10*1024*1024 || !['image/png','image/jpeg','image/webp'].includes(file.type)) return setIssue('عکس PNG، JPEG یا WebP تا ۱۰ مگابایت انتخاب کن.');
       item.image=file;
     }else{
-      item.nutrients=fields.map(name=>Number(data.get(name)));
+      const meal=readMeal(data);
+      if(!meal)return setIssue('مقادیر باید بین صفر و ۱۰۰٬۰۰۰ با حداکثر دو رقم اعشار باشند. وزن مصرفی باید بیشتر از صفر باشد.');
+      Object.assign(item,meal);
       if(foods.includes(icon)) item.icon=icon;
     }
     setIssue('');
@@ -267,6 +288,7 @@ function DeviceLog({scope}:{scope:string}){
       }
       await change.mutateAsync(editing?{before:editing,after:item}:item);
       form.reset();
+      setMealKey(k=>k+1);
       if(photo)setPhoto(false);
       leaveEditor();
     } catch(error) {
@@ -300,8 +322,7 @@ function DeviceLog({scope}:{scope:string}){
         <label>تصویر اختیاری غذا · جست‌وجوی انگلیسی<input list="food-options" value={icon} onChange={e=>setIcon(e.target.value)}/></label>
         <datalist id="food-options">{foods.map(id=><option key={id} value={id}/>)}</datalist>
         {foods.includes(icon)&&<img width="80" alt={icon} src={import.meta.env.BASE_URL+'illustrations/food/'+icon+'.webp'}/>}
-        <p>مقادیر کل سهم مصرفی را وارد کن. انتخاب عکس ارزش غذایی را تعیین نمی‌کند.</p>
-        <div className="gym-nutrients">{fields.map((name,i)=><label key={name}>{name}<input defaultValue={editing?.nutrients?.[i]} required type="number" step="0.1" min="0" max="100000" inputMode="decimal" name={name}/></label>)}</div>
+        <MealFields key={mealKey} entry={editing}/>
       </>}
       <button disabled={preparing||change.isPending||!day||change.error instanceof StaleEntry}>{editing?'ذخیرهٔ تغییرات وعده':'ذخیره در دفتر'}</button>
       {editing&&<button type="button" disabled={preparing||change.isPending} onClick={leaveEditor}>لغو ویرایش</button>}
