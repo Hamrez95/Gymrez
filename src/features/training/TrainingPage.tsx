@@ -298,7 +298,7 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
         </div>
       </div>}
       {compact && !task && <p>همهٔ ست‌ها ثبت شدند. برای پایان جلسه از نمای ساعت خارج شو.</p>}
-      {task && <form hidden={compact&&rest>0} className="pace-log-form" key={workout.sets.length} onSubmit={save}>
+      {task && <form hidden={compact&&rest>0} className="pace-log-form" key={[workout.sets.length, previous?.amount, previous?.weight, workout.sets.at(-1)?.amount, workout.sets.at(-1)?.weight].join(':')} onSubmit={save}>
 
         {previous && <p className="pace-previous-set">{reference ? 'ست ' + number(task.round) + ' در ' + faDate.format(reference.started) : 'ست قبلی همین جلسه'} · {number(previous.amount)} {task.exercise.unit === 'seconds' ? 'ثانیه' : 'تکرار'}{task.exercise.unit === 'reps' && previous.weight !== undefined && <> × {number(previous.weight)} کیلوگرم</>}</p>}
         <Counter label={task.exercise.unit==='seconds'?'زمان (ثانیه)':'تکرار'} name="amount" value={previous?.amount} />

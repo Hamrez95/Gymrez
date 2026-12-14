@@ -171,6 +171,7 @@ test('repeat the corresponding historical round, keeping actual entries editable
   await page.getByRole('button',{name:'پایان و ذخیرهٔ جلسه'}).click();
   await expect(page.getByText('تمرینت ثبت شد')).toBeVisible();
   await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
   await day.click();
   await start.click();
   await expect(reps).toHaveValue('8');
