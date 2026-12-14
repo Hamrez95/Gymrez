@@ -142,3 +142,7 @@
 .gym-adjust label,.gym-adjust p {font-size:.85rem}
 .gym-adjust select {display:block;width:100%;margin-top:.35rem;min-height:44px;border-radius:.7rem;background:var(--pace-surface);border:1px solid var(--pace-border-subtle);color:inherit;padding-inline:.6rem}
 .gym-adjust button {white-space:normal;height:auto;min-height:44px}
+
+.gym-defaults:not(:empty) {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;background:var(--pace-surface-raised);border-radius:1rem;padding:.8rem;margin-block:.6rem}
+.gym-defaults small {flex:1 1 16rem;line-height:1.9}
+.gym-defaults button {min-height:44px;height:auto;white-space:normal}
