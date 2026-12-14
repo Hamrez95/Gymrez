@@ -53,16 +53,24 @@ export const syncReadMeasurements = (scope: Scope) => cachedRead(scope, 'measure
 });
 export const syncReadWorkouts = (scope: Scope) => cachedRead(scope, 'workouts', () => cloudReadWorkouts(scope), async remote => {
   const cached = (await syncDb.cache.get(cacheKey(scope, 'workouts')))?.value as Workouts | undefined;
+  return mergeWorkouts(remote, cached, await operations(scope));
+});
+
+function mergeWorkouts(remote: Workouts, cached: Workouts | undefined, pending: Operation[]): Workouts {
   const records = new Map([...remote.history, ...(remote.active ? [remote.active] : [])].map(w => [w.id, w]));
-  for (const op of await operations(scope)) {
+  for (const op of pending) {
     if (op.kind === 'measurement') continue;
     const local = [cached?.active, ...(cached?.history ?? [])].find(w => w?.id === op.workout.id);
     if (op.kind === 'cancel') records.delete(op.workout.id);
     else records.set(op.workout.id, local ?? { ...op.workout, revision: op.kind === 'start' ? 1 : op.expectedRevision + 1 });
   }
   const all = [...records.values()].sort((a, b) => b.started - a.started);
-  return { active: all.find(w => w.finished === undefined), history: all.filter(w => w.finished !== undefined) };
-});
+  // Another device may have started a newer session. Keep Resume on the
+  // queued local session until its writes are acknowledged or discarded.
+  const localActive = cached?.active && pending.some(op => op.entity === cached.active?.id)
+    ? records.get(cached.active.id) : undefined;
+  return { active: localActive ?? all.find(w => w.finished === undefined), history: all.filter(w => w.finished !== undefined) };
+}
 
 async function newOperation(scope: Scope, entity: string) {
   const last = (await operations(scope)).at(-1)?.created ?? 0;
@@ -162,7 +170,7 @@ export async function acceptServerVersion(identity: Identity, entity: string) {
   const scope = await cloudScope(identity.profileId);
   if (!scope || scope.userId !== identity.userId || scope.householdId !== identity.householdId) throw new Error('اتصال حساب خصوصی را بررسی کن.');
   await navigator.locks.request('gymrez-sync:' + scopeKey(identity), async () => {
-    const pending = await syncDb.operations.where('[scope+entity]').equals([scopeKey(identity), entity]).toArray();
+    const pending = (await operations(scope)).filter(op => op.entity === entity);
     if (!pending.some(op => op.state === 'conflict' || op.state === 'error')) throw new Error('این مورد دیگر نیاز به حل تعارض ندارد.');
     const first = pending[0];
     const kind = first.kind === 'measurement' ? 'measurements' : 'workouts';
@@ -176,13 +184,9 @@ export async function acceptServerVersion(identity: Identity, entity: string) {
         const current = (row?.value ?? []) as Measurement[];
         value = [...current.filter(item => item.date !== first.measurement.date || item.source !== first.measurement.source),
           ...(remote as Measurement[]).filter(item => item.date === first.measurement.date && item.source === first.measurement.source)].sort((a,b) => a.date.localeCompare(b.date));
-      } else if (row) {
-        const current = row.value as Workouts;
-        const server = remote as Workouts;
-        const records = [...current.history, ...(current.active ? [current.active] : [])].filter(w => w.id !== entity);
-        const selected = [...server.history, ...(server.active ? [server.active] : [])].filter(w => w.id === entity || (first.kind === 'start' && w.finished === undefined));
-        const all = [...new Map([...records, ...selected].map(w => [w.id, w])).values()].sort((a,b) => b.started-a.started);
-        value = { active: all.find(w => w.finished === undefined), history: all.filter(w => w.finished !== undefined) };
+      } else {
+        const remaining = (await operations(scope)).filter(op => op.entity !== entity);
+        value = mergeWorkouts(remote as Workouts, row?.value as Workouts | undefined, remaining);
       }
       await syncDb.cache.put({ key, scope: scopeKey(identity), value });
       await syncDb.operations.bulkDelete(pending.map(op => op.id));
