@@ -127,3 +127,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-14 — available plate pairs
 - Parse Persian, Arabic and Latin decimals. Solve symmetric bar loading with available pairs, minimizing plate count. Offer explicit lighter/heavier choices for unreachable totals. Unspecified quantities remain unlimited.
 - Tests cover non-greedy constraints, invalid counts, decimal bars, Persian entry, choosing a neighbor and reset. The calculator does not persist inputs.
+
+## 2026-12-14 — device photo encryption
+- Default new photos to password protection, with explicit plain storage available. Encrypt caption, MIME and bytes using AES-GCM, per-file random salt and IV, PBKDF2-SHA256 (600000 rounds). Bind the record ID, day and scope. No recovery secret or cloud copy. The date remains visible and device data can still be deleted. No automatic migration of older photos.
+- Synthetic tests inspect IndexedDB, reject a wrong password, unlock after reload offline and relock. Browser protection does not replace account access controls or secure a compromised browser.
