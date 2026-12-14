@@ -91,3 +91,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-14 — interactive workout history
 - Open recorded days on the Persian progress calendar or jump across months using the profile's day list. Read immutable session snapshots, including timed sets, load and zero RIR. Reset selection on profile changes.
 - Synthetic tests cover Tehran midnight, multiple sessions on a day, navigation, set details and profile isolation. No changes to cloud permissions or history storage.
+
+## 2026-12-14 — session adjustments
+- Built-in preview supports round and rest changes before starting. Paired sets stay aligned. Rest is per movement. Reset affects only the selected day's settings and preserves swaps. Draft changes are temporary until start. The stored session snapshot is independent of the original template.
+- Tests exercise reset, resume, zero rest and paired substitutions. No private data, storage schema or authorization changes.

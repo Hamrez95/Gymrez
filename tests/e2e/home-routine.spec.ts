@@ -42,3 +42,25 @@ test('equipment change can be undone and survives a started session',async({page
   await expect(page.locator('.pulse-now strong')).toHaveText('پرس بالاسینه دستگاه');
   await expect(page.locator('.pulse-now img')).toHaveAttribute('src',/incline-chest-press-machine\.svg/);
 });
+
+test('edit session dose, reset, then resume with one set and no rest',async({page},info)=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+  await page.locator('.pulse-folder').first().click();
+  await page.locator('.gym-adjust summary').click();
+  const sets=page.getByLabel('تعداد نوبت‌ها',{exact:true});
+  await sets.selectOption('2');
+  await page.getByRole('button',{name:'بازنشانی ست و استراحت کل جلسه'}).click();
+  await expect(sets).toHaveValue('4');
+  await sets.selectOption('1');
+  await page.getByLabel('استراحت (ثانیه)',{exact:true}).selectOption('0');
+  await page.locator('.gym-adjust').screenshot({path:info.outputPath('adjust.png')});
+  await page.getByRole('button',{name:'شروع تمرین',exact:true}).click();
+  await expect(page.locator('.pulse-now')).toContainText('ست ۱ از ۱');
+  await page.reload();
+  await expect(page.locator('.pulse-now')).toContainText('ست ۱ از ۱');
+  await page.getByRole('spinbutton',{name:'تکرار',exact:true}).fill('7');
+  await page.getByRole('button',{name:'ثبت ست',exact:true}).click();
+  await expect(page.locator('.pulse-now img')).toHaveAttribute('src',/assisted-pull-up\.svg/);
+  await expect(page.getByRole('timer')).toHaveCount(0);
+});
