@@ -95,3 +95,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-14 — session adjustments
 - Built-in preview supports round and rest changes before starting. Paired sets stay aligned. Rest is per movement. Reset affects only the selected day's settings and preserves swaps. Draft changes are temporary until start. The stored session snapshot is independent of the original template.
 - Tests exercise reset, resume, zero rest and paired substitutions. No private data, storage schema or authorization changes.
+
+## 2026-12-14 — reusable day defaults
+- Explicitly save or remove built-in swaps, rounds and rest for one day in IndexedDB. Scope by account, household, profile, template version and day. Reset keeps a revision marker so stale writes cannot silently restore removed settings.
+- These defaults are browser-local. The current session snapshot and imported documents stay independent. Synthetic browser coverage includes offline writes, two tabs, reload, profile isolation and reset. Cloud migration and physical watch checks remain open.

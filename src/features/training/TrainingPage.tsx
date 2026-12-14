@@ -5,7 +5,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { findArt } from './atlas';
-import { adjust, alternative, sessionDay, type Adjustments } from './substitutions';
+import {useRoutineDefaults} from './useRoutineDefaults';
+import { adjust, alternative, sessionDay } from './substitutions';
 import { starter } from './routine';
 import { Icon } from '../../shared/design/Icon';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -25,7 +26,7 @@ const number = (n: number) => faNumber.format(n);
 const restLabel = (exercise: Exercise) => exercise.restTo ? `${number(exercise.rest)} تا ${number(exercise.restTo)} ثانیه` : exercise.rest ? `${number(exercise.rest)} ثانیه` : 'بدون استراحت';
 
 export function TrainingPage({ profileId }: { profileId: string }) {
-  const { activeProfile } = useShellProfile();
+  const { activeProfile,userId } = useShellProfile();
   const [savedAction, setSavedAction] = useState(0);
   const [finishedId, setFinishedId] = useState<string>();
   const archive = useQuery({ queryKey: archiveKey(profileId), queryFn: () => readArchive(profileId) });
@@ -43,11 +44,11 @@ export function TrainingPage({ profileId }: { profileId: string }) {
   const plan = current?.training;
   const day = plan?.days[requestedDay] ? requestedDay : 0;
   const source = plan?.days[day] ?? plan?.days[0];
-  const [swaps,setSwaps]=useState<Record<string,number[]>>({});
-  const [settings,setSettings]=useState<Record<string,Adjustments>>({});
-  const slot=JSON.stringify([profileId,day]);
-  const indices=swaps[slot]??[];
-  const selected=current===starter && source ? sessionDay(source,indices,settings[slot]) : source;
+  const slot=JSON.stringify([userId??'guest',activeProfile?.householdId,profileId,starter.id,day]);
+  const defaults=useRoutineDefaults(slot,current===starter);
+  const {indices,changes}=defaults.current;
+  const locked=busy||defaults.writing||defaults.loading;
+  const selected=current===starter && source ? sessionDay(source,indices,changes) : source;
   const position=source?.exercises[focus]?focus:0;
   const original=source?.exercises[position];
   const option=current===starter && original ? alternative(original) : undefined;
@@ -73,8 +74,7 @@ export function TrainingPage({ profileId }: { profileId: string }) {
       await action();
       setSavedAction(previous=>Math.abs(previous)+1);
       if(!active) {
-        setSwaps({});
-        setSettings({});
+        defaults.discard();
         setParams(prev=>{prev.delete('preview');return prev;},{replace:true});
         window.scrollTo({top:0});
       }
@@ -105,12 +105,22 @@ export function TrainingPage({ profileId }: { profileId: string }) {
     {active && !preview ? <WorkoutPlayer key={active.id} workout={active} history={workouts.data?.history ?? []} savedAction={savedAction} busy={busy} commit={commit} /> :
       selected && plan && current && exercise ? <>
         <div className="pace-workout-tabs" role="group" aria-label="انتخاب جلسه">
-          {plan.days.map((option, i) => <Button key={option.title} variant={day === i ? 'primary' : 'secondary'} aria-pressed={day === i} onClick={() => { setParams(prev=>{prev.set('day',String(i));return prev;},{replace:true}); setFocus(0); }}><span>{current.id===starter.id?['شنبه','دوشنبه','چهارشنبه'][i]:option.title}</span></Button>)}
+          {plan.days.map((option, i) => <Button key={option.title} disabled={defaults.writing} variant={day === i ? 'primary' : 'secondary'} aria-pressed={day === i} onClick={() => { setParams(prev=>{prev.set('day',String(i));return prev;},{replace:true}); setFocus(0); }}><span>{current.id===starter.id?['شنبه','دوشنبه','چهارشنبه'][i]:option.title}</span></Button>)}
         </div>
         <div className="pulse-start">
-          <div><h2>{selected.title}</h2><small>{number(selected.exercises.length)} حرکت · {number(trainingTasks(selected).length)} نوبت {current===starter && settings[slot]?' · تنظیم‌شده':current.id===starter.id?' · ۹۰ دقیقه':''}</small></div>
-          {active ? <Link className="pace-button pace-button--primary" to="/workout">ادامهٔ تمرین</Link> : <Button disabled={!workouts.isSuccess || (!builtIn && archive.isPending)} loading={busy} onClick={() => void commit(() => startWorkout(profileId, current.id, selected))}><span aria-hidden="true">▶</span> شروع تمرین</Button>}
+          <div><h2>{selected.title}</h2><small>{number(selected.exercises.length)} حرکت · {number(trainingTasks(selected).length)} نوبت {current===starter && (defaults.dirty||defaults.hasSaved)?' · تنظیم‌شده':current.id===starter.id?' · ۹۰ دقیقه':''}</small></div>
+          {active ? <Link className="pace-button pace-button--primary" to="/workout">ادامهٔ تمرین</Link> : <Button disabled={locked || !workouts.isSuccess || (!builtIn && archive.isPending)} loading={busy} onClick={() => void commit(() => startWorkout(profileId, current.id, selected))}><span aria-hidden="true">▶</span> شروع تمرین</Button>}
         </div>
+        {!active && current===starter && <div className="gym-defaults">
+          {defaults.loading && <small role="status">بررسی تنظیمات این روز…</small>}
+          {defaults.issue && <p role="alert">{defaults.issue} <button type="button" onClick={defaults.reload}>کنار گذاشتن تغییرات و خواندن دوباره</button></p>}
+          {defaults.ready && (defaults.dirty||defaults.hasSaved) && <>
+            <small role="status">{defaults.dirty?'تغییرات فعلاً فقط برای همین جلسه است.':'تنظیمات ذخیره‌شدهٔ این روز فعال است.'} ذخیره فقط برای این پروفایل در همین مرورگر است.</small>
+            {defaults.dirty && <Button disabled={locked} onClick={()=>void defaults.save(defaults.current)}>ذخیره برای دفعات بعد</Button>}
+            {defaults.dirty && <Button disabled={locked} variant="secondary" onClick={defaults.discard}>لغو تغییرات این روز</Button>}
+            {defaults.hasSaved && !defaults.dirty && <Button disabled={locked} variant="secondary" onClick={()=>{if(window.confirm('تنظیمات ذخیره‌شدهٔ این روز پاک شود؟'))void defaults.save(null);}}>بازگشت به برنامهٔ اصلی</Button>}
+          </>}
+        </div>}
         {workouts.isPending && <p role="status">بررسی جلسهٔ ناتمام…</p>}
         <div className="pace-training-grid pulse-preview">
           <div className="pace-training-panel">
@@ -130,28 +140,26 @@ export function TrainingPage({ profileId }: { profileId: string }) {
           <div id="pulse-demo"><AnimatePresence mode="wait" initial={false}>
             <motion.div className="pace-training-panel pace-inspector" key={exercise.label} initial={reduce ? false : { opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={reduce ? undefined : { opacity: 0 }} transition={{ duration: 0.16 }}>
               {!active && option && original && <div className="pulse-swap">
-                <small>فقط برای این جلسه · انتخاب با شروع تمرین ذخیره می‌شود</small>
-                <Button disabled={busy} variant="secondary" onClick={()=>setSwaps(prev=>({...prev,[slot]:replaced?indices.filter(i=>i!==position):[...indices,position]}))}>
+                <small>حرکت جایگزین را پیش از شروع انتخاب کن.</small>
+                <Button disabled={locked} variant="secondary" onClick={()=>defaults.edit({indices:replaced?indices.filter(i=>i!==position):[...indices,position]})}>
                   {replaced?'بازگرداندن '+original.name:'جایگزینی با '+option.name}
                 </Button>
               </div>}
               {!active && current===starter && source && original && <details className="gym-adjust">
                 <summary>تنظیم همین جلسه · {number(exercise.sets)} نوبت · {restLabel(exercise)}</summary>
-                <p>با شروع تمرین ذخیره می‌شود. برنامهٔ اصلی تغییر نمی‌کند.</p>
+                <p>برای استفادهٔ دوباره، بالای فهرست حرکت‌ها «ذخیره برای دفعات بعد» را بزن.</p>
                 {exercise.group && <p>تعداد ست برای هر دو حرکت سوپرست تغییر می‌کند.</p>}
                 <div>{(['sets','rest'] as const).map(field=>{
                   const label=field==='sets'?'تعداد نوبت‌ها':'استراحت (ثانیه)';
                   const values=field==='sets'?Array.from({length:10},(_,i)=>i+1):[...new Set([0,15,20,30,45,60,75,90,120,150,180,240,300,original.rest])].sort((a,b)=>a-b);
                   return <label key={field}>{label}
-                    <select aria-label={label} disabled={busy} value={exercise[field]} onChange={event=>{
+                    <select aria-label={label} disabled={locked} value={exercise[field]} onChange={event=>{
                       const value=Number(event.target.value);
-                      setSettings(prev=>({...prev,[slot]:adjust(source,prev[slot]??{},position,field,value)}));
+                      defaults.edit({changes:adjust(source,changes,position,field,value)});
                     }}>{values.map(value=><option key={value} value={value}>{number(value)}</option>)}</select>
                   </label>;
                 })}</div>
-                {settings[slot] && <Button variant="secondary" disabled={busy} onClick={()=>setSettings(prev=>{
-                  const updated={...prev}; delete updated[slot]; return updated;
-                })}>بازنشانی ست و استراحت کل جلسه</Button>}
+                {Object.keys(changes).length>0 && <Button variant="secondary" disabled={locked} onClick={()=>defaults.edit({changes:{}})}>بازنشانی ست و استراحت کل جلسه</Button>}
               </details>}
               <ExerciseDetails exercise={exercise} />
             </motion.div>

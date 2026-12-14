@@ -64,3 +64,45 @@ test('edit session dose, reset, then resume with one set and no rest',async({pag
   await expect(page.locator('.pulse-now img')).toHaveAttribute('src',/assisted-pull-up\.svg/);
   await expect(page.getByRole('timer')).toHaveCount(0);
 });
+
+test('day defaults persist locally and reject stale edits',async({page,context},info)=>{
+  const other=await context.newPage();
+  const open=async(target:typeof page,name:string)=>{
+    await target.goto('/');
+    await target.getByRole('button',{name:'ورود به پروفایل '+name}).click();
+    await target.locator('.pulse-folder').first().click();
+    await expect(target.locator('.pulse-swap button')).toBeEnabled();
+  };
+  await open(page,'hamrez95');
+  await open(other,'hamrez95');
+  await other.locator('.gym-adjust summary').click();
+  await other.locator('.gym-adjust select').first().selectOption('2');
+  await page.locator('.pulse-swap button').click();
+  await expect(page.getByRole('button',{name:'بازگرداندن پرس بالاسینه دمبل'})).toBeVisible();
+  await page.locator('.gym-adjust summary').click();
+  await page.locator('.gym-adjust select').first().selectOption('3');
+  await page.locator('.gym-adjust select').last().selectOption('90');
+  const save={name:'ذخیره برای دفعات بعد',exact:true};
+  await context.setOffline(true);
+  await page.getByRole('button',save).click();
+  await expect(page.getByText(/تنظیمات ذخیره‌شدهٔ این روز فعال است/)).toBeVisible();
+  await other.getByRole('button',save).click();
+  await expect(other.getByText(/در پنجرهٔ دیگری تغییر کرده/)).toBeVisible();
+  await context.setOffline(false);
+  await other.close();
+  await page.reload();
+  await expect(page.locator('#pulse-list li').first()).toContainText('پرس بالاسینه دستگاه');
+  await page.locator('.gym-adjust summary').click();
+  await expect(page.locator('.gym-adjust select').first()).toHaveValue('3');
+  await expect(page.locator('.gym-adjust select').last()).toHaveValue('90');
+  await page.locator('.gym-defaults').screenshot({path:info.outputPath('defaults.png')});
+  await open(page,'Ryxy');
+  await expect(page.locator('#pulse-list li').first()).toContainText('پرس بالاسینه دمبل');
+  await open(page,'hamrez95');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'بازگشت به برنامهٔ اصلی'}).click();
+  await expect(page.locator('#pulse-list li').first()).toContainText('پرس بالاسینه دمبل');
+  await page.reload();
+  await expect(page.locator('.pulse-swap button')).toBeEnabled();
+  await expect(page.locator('#pulse-list li').first()).toContainText('پرس بالاسینه دمبل');
+});
