@@ -123,3 +123,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-14 — earned medals
 - Derive first unlock timestamps from completed sessions with recorded sets. Use exact elapsed milliseconds for hour thresholds, logged loads for volume, exercise identities and distinct Tehran training days for longest streaks. Added five streaks, one variety award and earned/pending filters.
 - Synthetic checks cover cutoff rounding, same-day sessions, empty and unfinished workouts, sorting and filtering. Dates reflect available history only.
+
+## 2026-12-14 — available plate pairs
+- Parse Persian, Arabic and Latin decimals. Solve symmetric bar loading with available pairs, minimizing plate count. Offer explicit lighter/heavier choices for unreachable totals. Unspecified quantities remain unlimited.
+- Tests cover non-greedy constraints, invalid counts, decimal bars, Persian entry, choosing a neighbor and reset. The calculator does not persist inputs.

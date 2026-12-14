@@ -345,12 +345,3 @@ export const movementNames:Record<string,string> = {
   "band-calf-raise": "ساق پا با کش"
 };
 
-export function plates(total:number,bar:number) {
-  if (!Number.isFinite(total+bar) || total < bar || bar <= 0 || total > 1000 || !Number.isInteger((total-bar)/2.5)) return;
-  let left = (total-bar)/2;
-  return [20,10,5,2.5,1.25].flatMap(weight=>{
-    const count = Math.floor(left/weight);
-    left -= weight*count;
-    return Array<number>(count).fill(weight);
-  });
-}

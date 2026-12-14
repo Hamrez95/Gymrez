@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { plates } from './discovery';
+import { platePlan, plateSizes, decimalInput } from './platePlan';
 import { faDate, faNumber, type Workout } from './trainingModel';
 import { trainingAwards } from './workoutAnalytics';
 
@@ -30,17 +30,36 @@ export function LoadTools() {
   const [total,setTotal]=useState('');
   const [bar,setBar]=useState('20');
   const [reps,setReps]=useState('1');
-  const weight = Number(total);
-  const side = plates(weight,Number(bar));
+  const [pairs,setPairs]=useState<Record<number,string>>({});
+  const weight=decimalInput(total);
+  const barWeight=decimalInput(bar);
+  const invalid=Object.values(pairs).some(value=>value!==''&&(!Number.isInteger(decimalInput(value))||decimalInput(value)>100));
+  const counts=plateSizes.map(size=>pairs[size]?decimalInput(pairs[size]):undefined);
+  const plan=invalid?undefined:platePlan(weight,barWeight,counts);
+  const side=plan?.exact;
+  const message=invalid?'تعداد جفت‌ها باید عدد صحیح بین صفر و ۱۰۰ باشد.':
+    !(barWeight>0&&barWeight<=1000)?'وزن میله را با عدد مثبت تا ۱۰۰۰ کیلوگرم وارد کن.':
+    total&&!plan?'وزن کل باید حداقل برابر وزن میله و حداکثر ۱۰۰۰ کیلوگرم باشد.':'';
   return <details className="pace-training-panel atlas">
     <summary>محاسبهٔ وزنه، صفحه‌ها و رکورد تخمینی</summary>
     <div className="pace-log-form">
-      <label>وزن کل با میله (کیلوگرم)<input type="number" step="any" min="0" max="1000" inputMode="decimal" value={total} onChange={e=>setTotal(e.target.value)}/></label>
-      <label>وزن میله<input type="number" step="any" min="0" inputMode="decimal" value={bar} onChange={e=>setBar(e.target.value)}/></label>
+      <label>وزن کل با میله (کیلوگرم)<input type="text" dir="ltr" inputMode="decimal" value={total} onChange={e=>setTotal(e.target.value)}/></label>
+      <label>وزن میله<input type="text" dir="ltr" inputMode="decimal" value={bar} onChange={e=>setBar(e.target.value)}/></label>
       <label>تعداد تکرار<select value={reps} onChange={e=>setReps(e.target.value)}>{Array.from({length:10},(_,i)=><option key={i} value={i+1}>{number(i+1)}</option>)}</select></label>
     </div>
-    {weight>0 && weight<=1000 && <div aria-live="polite">
-      <p>صفحه‌های هر سمت از داخل به بیرون · {side ? side.length ? side.map(number).join(' + ')+' کیلوگرم':'فقط میله':'با صفحه‌های ۱٫۲۵ تا ۲۰ کیلوگرمی قابل چیدن نیست.'}</p>
+    <details className="gym-plates">
+      <summary>صفحه‌های در دسترس</summary>
+      <p>تعداد جفت‌ها را وارد کن. صفر یعنی این صفحه را نداری. خالی یعنی نامحدود.</p>
+      <div>{plateSizes.map(size=><label key={size}>{number(size)} کیلوگرم
+        <input aria-label={'تعداد جفت '+number(size)+' کیلوگرمی'} dir="ltr" inputMode="numeric" placeholder="∞" value={pairs[size]??''} onChange={event=>setPairs({...pairs,[size]:event.target.value})}/>
+      </label>)}</div>
+      <button type="button" onClick={()=>setPairs({})}>حذف محدودیت صفحه‌ها</button>
+    </details>
+    {message&&<p role="alert">{message}</p>}
+    {plan && <div aria-live="polite">
+      <p>صفحه‌های هر سمت از داخل به بیرون · {side ? side.length ? <><bdi dir="ltr">{side.map(number).join(' + ')}</bdi> کیلوگرم</>:'فقط میله':'با صفحه‌های موجود قابل چیدن نیست.'}</p>
+      {!side&&<div className="gym-nearest">{[plan.lower,plan.higher].map((candidate,i)=>candidate!==undefined&&
+        <button type="button" key={i} onClick={()=>setTotal(String(candidate))}>{i?'سنگین‌تر':'سبک‌تر'} · {number(candidate)} کیلوگرم</button>)}</div>}
       <p>حجم ست · {number(weight*Number(reps))} کیلوگرم</p>
       <p>معادل پوند · {number(weight*2.2046226)}</p>
       <p>یک تکرار بیشینهٔ تخمینی (Epley) · {faNumber.format(Number(reps)===1?weight:weight*(1+Number(reps)/30))} کیلوگرم</p>

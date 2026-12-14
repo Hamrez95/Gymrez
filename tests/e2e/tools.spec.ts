@@ -91,3 +91,25 @@ test('offline meal corrections update totals once and reject stale edits',async(
   await expect(page.locator('#diary article')).toHaveCount(1);
   await expect(page.locator('.diary-totals dd')).toHaveText(['۲۱۰','۸٫۵','۱۲','۱۲']);
 });
+
+test('Persian plate inventory shows feasible neighbors and restores exact load',async({page},info)=>{
+  await page.goto('/workout/?plan=three&day=0&preview=1');
+  await page.getByText('محاسبهٔ وزنه، صفحه‌ها و رکورد تخمینی').click();
+  const total=page.getByLabel('وزن کل با میله');
+  await total.fill('۸۲٫۵');
+  const side=page.getByText(/صفحه‌های هر سمت/);
+  await expect(side).toContainText('۱٫۲۵');
+  await page.locator('.gym-plates summary').click();
+  const smallest=page.getByLabel('تعداد جفت ۱٫۲۵ کیلوگرمی');
+  await smallest.fill('۰');
+  await expect(side).toContainText('قابل چیدن نیست');
+  await expect(page.locator('.gym-nearest button')).toHaveText(['سبک‌تر · ۸۰ کیلوگرم','سنگین‌تر · ۸۵ کیلوگرم']);
+  await page.locator('.gym-plates').screenshot({path:info.outputPath('plates.png')});
+  await page.locator('.gym-nearest button').first().click();
+  await expect(total).toHaveValue('80');
+  await expect(side).toContainText('۱۵ + ۱۵');
+  await smallest.fill('۱٫۵');
+  await expect(page.getByText(/تعداد جفت‌ها باید/)).toBeVisible();
+  await page.getByText('حذف محدودیت صفحه‌ها').click();
+  await expect(side).toBeVisible();
+});
