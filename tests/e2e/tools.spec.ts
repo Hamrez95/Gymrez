@@ -113,3 +113,33 @@ test('Persian plate inventory shows feasible neighbors and restores exact load',
   await page.getByText('حذف محدودیت صفحه‌ها').click();
   await expect(side).toBeVisible();
 });
+
+test('edit label weight offline without scaling a serving twice',async({page,context})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+  await page.locator('a[href$="workout"]:visible').first().click();
+  await page.locator('#diary summary').first().click();
+  await page.getByLabel('نام غذا و مقدار مصرف').fill('نمونه');
+  await page.getByLabel('مبنای ارزش غذایی').selectOption('100');
+  const grams=page.locator('#diary input[name=grams]');
+  await grams.fill('۰');
+  const inputs=page.locator('.gym-nutrients input');
+  for(const [i,n] of ['۲۰۰','١٠٫٠','20','۵'].entries())await inputs.nth(i).fill(n);
+  const save=page.getByRole('button',{name:'ذخیره در دفتر'});
+  await save.click();
+  await expect(page.getByText(/وزن مصرفی باید بیشتر/)).toBeVisible();
+  await grams.fill('۱۵۰');
+  await expect(page.locator('#diary form output')).toContainText('۳۰۰');
+  await save.click();
+  const totals=page.locator('.diary-totals dd');
+  await expect(totals).toHaveText(['۳۰۰','۱۵','۳۰','۷٫۵']);
+  await page.reload();
+  await page.locator('#diary summary').first().click();
+  await page.getByRole('button',{name:'ویرایش وعده'}).click();
+  await expect(inputs.first()).toHaveValue('200');
+  await context.setOffline(true);
+  await grams.fill('۵۰');
+  await page.getByRole('button',{name:'ذخیرهٔ تغییرات وعده'}).click();
+  await expect(totals).toHaveText(['۱۰۰','۵','۱۰','۲٫۵']);
+  await context.setOffline(false);
+});
