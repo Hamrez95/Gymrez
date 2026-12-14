@@ -24,3 +24,13 @@ export async function openPhoto(row:Context,sealed:SealedPhoto,password:string){
   const [title,type]=JSON.parse(new TextDecoder().decode(bytes.slice(4,end))) as [string,string];
   return {title,file:new File([bytes.slice(end)],'photo',{type})};
 }
+
+export async function verifiedSeal(row:Context,file:File,title:string,password:string){
+  const sealed=await sealPhoto(row,file,title,password);
+  const restored=await openPhoto(row,sealed,password);
+  if(restored.title!==title||restored.file.type!==file.type||restored.file.size!==file.size)throw Error('Photo verification failed');
+  const original=new Uint8Array(await file.arrayBuffer());
+  const copy=new Uint8Array(await restored.file.arrayBuffer());
+  if(!original.every((byte,i)=>byte===copy[i]))throw Error('Photo verification failed');
+  return sealed;
+}

@@ -1,4 +1,4 @@
-import {openPhoto,sealPhoto,type SealedPhoto} from './photoVault';
+import {openPhoto,sealPhoto,verifiedSeal,type SealedPhoto} from './photoVault';
 import Dexie, {type EntityTable} from 'dexie';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
@@ -20,6 +20,59 @@ function Picture({file}:{file:File}){
     return ()=>URL.revokeObjectURL(source);
   },[file]);
   return <img className="gym-photo" ref={image} alt="عکس پیشرفت"/>;
+}
+const photoChannel='gymrez-notebook-photo-lock';
+function ProtectExisting({row}:{row:Entry}){
+  const client=useQueryClient();
+  const [busy,setBusy]=useState(false);
+  const [issue,setIssue]=useState('');
+  async function protect(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(busy||!row.image)return;
+    const form=event.currentTarget;
+    const data=new FormData(form);
+    const password=String(data.get('password'));
+    if(password.trim().length<12||password!==data.get('confirm')){
+      setIssue('رمز باید حداقل ۱۲ نویسه باشد و با تکرار آن یکسان باشد.');
+      return;
+    }
+    setBusy(true);
+    setIssue('');
+    try{
+      const sealed=await verifiedSeal(row,row.image,row.title,password);
+      await db.transaction('rw',db.entries,async()=>{
+        const latest=await db.entries.get(row.id);
+        if(!latest?.image||latest.sealed||latest.scope!==row.scope||latest.day!==row.day||latest.revision!==row.revision)throw new StaleEntry();
+        await db.entries.put({id:latest.id,scope:latest.scope,day:latest.day,revision:(latest.revision??0)+1,title:'عکس رمزگذاری‌شده',sealed});
+      });
+    }catch(error){
+      setBusy(false);
+      if(error instanceof StaleEntry){
+        setIssue('عکس در پنجرهٔ دیگری تغییر کرده است.');
+        await client.invalidateQueries({queryKey:['device-notebook',row.scope]});
+      }else setIssue('رمزگذاری انجام نشد. عکس قبلی جایگزین نشد.');
+      return;
+    }
+    form.reset();
+    await client.invalidateQueries({queryKey:['device-notebook',row.scope]});
+    if(typeof BroadcastChannel!=='undefined'){
+      const channel=new BroadcastChannel(photoChannel);
+      channel.postMessage('refresh');
+      channel.close();
+    }
+  }
+  return <details onToggle={event=>{
+    if(!event.currentTarget.open&&!busy){event.currentTarget.querySelector('form')?.reset();setIssue('');}
+  }}>
+    <summary>رمزگذاری این عکس</summary>
+    <p>عکس و یادداشت همین مورد با نسخهٔ رمزگذاری‌شده جایگزین می‌شوند. تاریخ قابل مشاهده می‌ماند. رمز قابل بازیابی نیست.</p>
+    <form className="pace-log-form" onSubmit={protect}>
+      <label>رمز عکس قبلی<input type="password" autoComplete="new-password" name="password" required minLength={12} disabled={busy}/></label>
+      <label>تکرار رمز عکس قبلی<input type="password" autoComplete="new-password" name="confirm" required minLength={12} disabled={busy}/></label>
+      <button disabled={busy}>{busy?'در حال بررسی نسخهٔ رمزگذاری‌شده…':'رمزگذاری و جایگزینی'}</button>
+      {issue&&<p role="alert">{issue}</p>}
+    </form>
+  </details>;
 }
 function LockedPicture({row}:{row:Entry}){
   const [visible,setVisible]=useState<{title:string;file:File}>();
@@ -138,6 +191,12 @@ function DeviceLog({scope}:{scope:string}){
   },[editing]);
   const queryKey=['device-notebook',scope,day];
   const client=useQueryClient();
+  useEffect(()=>{
+    if(typeof BroadcastChannel==='undefined')return;
+    const channel=new BroadcastChannel(photoChannel);
+    channel.onmessage=()=>void client.invalidateQueries({queryKey:['device-notebook',scope]});
+    return ()=>channel.close();
+  },[client,scope]);
   // Read only distinct index keys, never blobs from other days.
   const dates=useQuery({
     queryKey:['device-notebook',scope,'days'],enabled:open,gcTime:0,
@@ -201,7 +260,7 @@ function DeviceLog({scope}:{scope:string}){
       }
       if(item.image && data.get('protection')==='locked'){
         const password=String(data.get('password'));
-        if(password.length<12 || password!==data.get('confirm'))return setIssue('رمز باید حداقل ۱۲ نویسه باشد و با تکرار آن یکسان باشد.');
+        if(password.trim().length<12 || password!==data.get('confirm'))return setIssue('رمز باید حداقل ۱۲ نویسه باشد و با تکرار آن یکسان باشد.');
         item.sealed=await sealPhoto(item,item.image,title,password);
         delete item.image;
         item.title='عکس رمزگذاری‌شده';
@@ -253,7 +312,7 @@ function DeviceLog({scope}:{scope:string}){
     <PhotoCompare days={dates.data??[]} key={day} scope={scope} day={day} current={entries}/>
     {entries.map(row=><article key={row.id} className="pace-training-panel">
       <strong>{row.title}</strong>
-      {row.image&&<Picture file={row.image}/>}
+      {row.image&&<><Picture file={row.image}/><ProtectExisting row={row}/></>}
       {row.sealed&&<LockedPicture row={row}/>}
       {row.icon&&foods.includes(row.icon)&&<img width="72" alt={row.icon} src={import.meta.env.BASE_URL+'illustrations/food/'+row.icon+'.webp'}/>}
       {row.nutrients&&<small>{row.nutrients.map((n,i)=>fields[i]+' '+faNumber.format(n)).join(' · ')}</small>}
