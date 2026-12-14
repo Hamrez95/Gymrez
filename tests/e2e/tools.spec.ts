@@ -33,3 +33,40 @@ test('filter movements, check plates, persist food and delete it',async({page})=
   await page.locator('summary').filter({hasText:'مدال‌های من'}).click();
   await expect(page.locator('.gym-awards img')).toHaveCount(18);
 });
+
+test('offline meal corrections update totals once and reject stale edits',async({page,context},info)=>{
+  const open=async(target:typeof page)=>{
+    await target.goto('/');
+    await target.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+    await target.locator('a[href$="workout"]:visible').first().click();
+    await target.locator('#diary summary').first().click();
+  };
+  await open(page);
+  await page.getByLabel('نام غذا و مقدار مصرف').fill('خوراک آزمایشی');
+  for(const field of await page.locator('.gym-nutrients input').all())await field.fill('12');
+  await page.getByRole('button',{name:'ذخیره در دفتر'}).click();
+  await page.getByRole('button',{name:'ویرایش وعده'}).click();
+  await page.getByLabel('نام غذا و مقدار مصرف').fill('پیش‌نویس');
+  await page.getByRole('button',{name:'لغو ویرایش'}).click();
+  await expect(page.locator('#diary article strong')).toHaveText('خوراک آزمایشی');
+  const peer=await context.newPage();
+  await open(peer);
+  for(const tab of [peer,page])await tab.getByRole('button',{name:'ویرایش وعده'}).click();
+  await page.getByLabel('نام غذا و مقدار مصرف').fill('وعدهٔ اصلاح‌شده');
+  await page.locator('.gym-nutrients input').first().fill('210');
+  await page.locator('.gym-nutrients input').nth(1).fill('8.5');
+  await page.locator('#diary form').screenshot({path:info.outputPath('meal-edit.png')});
+  await context.setOffline(true);
+  await page.getByRole('button',{name:'ذخیرهٔ تغییرات وعده'}).click();
+  await expect(page.locator('.diary-totals dd')).toHaveText(['۲۱۰','۸٫۵','۱۲','۱۲']);
+  await peer.getByRole('button',{name:'ذخیرهٔ تغییرات وعده'}).click();
+  await expect(peer.getByText(/این مورد در پنجرهٔ دیگری/)).toBeVisible();
+  await peer.getByRole('button',{name:'خواندن نسخهٔ جدید'}).click();
+  await expect(peer.locator('#diary article strong')).toHaveText('وعدهٔ اصلاح‌شده');
+  await context.setOffline(false);
+  await peer.close();
+  await page.reload();
+  await page.locator('#diary summary').first().click();
+  await expect(page.locator('#diary article')).toHaveCount(1);
+  await expect(page.locator('.diary-totals dd')).toHaveText(['۲۱۰','۸٫۵','۱۲','۱۲']);
+});

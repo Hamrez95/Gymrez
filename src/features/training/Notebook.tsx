@@ -5,10 +5,11 @@ import {useShellProfile} from '../../app/shellContext';
 import {faNumber} from './trainingModel';
 import foods from './foods.json';
 
-type Entry = {id:string; scope:string; day:string; title:string; image?:File; icon?:string; nutrients?:number[]};
+type Entry = {id:string; revision?:number; scope:string; day:string; title:string; image?:File; icon?:string; nutrients?:number[]};
 const db = new Dexie('gymrez-device-notebook') as Dexie & {entries:EntityTable<Entry,'id'>};
 db.version(1).stores({entries:'id,[scope+day]'});
 const fields=['کالری','پروتئین (گرم)','کربوهیدرات (گرم)','چربی (گرم)'];
+class StaleEntry extends Error {}
 class PhotoDecodeError extends Error {}
 function Picture({file}:{file:File}){
   const image=useRef<HTMLImageElement>(null);
@@ -72,6 +73,11 @@ function DeviceLog({scope}:{scope:string}){
   const [photo,setPhoto]=useState(false);
   const [icon,setIcon]=useState('');
   const [issue,setIssue]=useState('');
+  const [editing,setEditing]=useState<Entry>();
+  const formRef=useRef<HTMLFormElement>(null);
+  useEffect(()=>{
+    if(editing)formRef.current?.scrollIntoView({block:'center'});
+  },[editing]);
   const queryKey=['device-notebook',scope,day];
   const client=useQueryClient();
   // Read only distinct index keys, never blobs from other days.
@@ -84,10 +90,16 @@ function DeviceLog({scope}:{scope:string}){
   });
   const rows=useQuery({queryKey,enabled:open,queryFn:()=>db.entries.where('[scope+day]').equals([scope,day]).toArray(),gcTime:0});
   // IndexedDB writes must complete even while the browser is offline.
-  const change=useMutation({networkMode:'always',mutationFn:async (value:Entry|string)=>{
-    if(typeof value==='string') await db.transaction('rw',db.entries,async()=>{
-      const record=await db.entries.get(value);
-      if(record?.scope===scope) await db.entries.delete(value);
+  const change=useMutation({networkMode:'always',mutationFn:async (value:Entry|{before:Entry;after?:Entry})=>{
+    if('before' in value) await db.transaction('rw',db.entries,async()=>{
+      const {before,after}=value;
+      const record=await db.entries.get(before.id);
+      if(!record || record.scope!==scope || record.day!==day || record.revision!==before.revision)throw new StaleEntry();
+      if(!after)await db.entries.delete(record.id);
+      else {
+        if(!record.nutrients || record.image || !after.nutrients)throw new StaleEntry();
+        await db.entries.put({...record,title:after.title,icon:after.icon,nutrients:after.nutrients,revision:(record.revision??0)+1});
+      }
     });
     else {
       if(value.image){
@@ -105,6 +117,12 @@ function DeviceLog({scope}:{scope:string}){
       await db.entries.add(value);
     }
   },onSuccess:()=>client.invalidateQueries({queryKey:['device-notebook',scope]})});
+  function leaveEditor(){
+    setEditing(undefined);
+    setIcon('');
+    setIssue('');
+    change.reset();
+  }
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     const form=event.currentTarget;
@@ -121,7 +139,14 @@ function DeviceLog({scope}:{scope:string}){
       if(foods.includes(icon)) item.icon=icon;
     }
     setIssue('');
-    try {await change.mutateAsync(item);form.reset();setIcon('');} catch(error) {setIssue(error instanceof PhotoDecodeError?'عکس باز نشد. یک تصویر سالم انتخاب کن.':'ذخیره انجام نشد. فضای مرورگر را بررسی کن.');}
+    try {
+      await change.mutateAsync(editing?{before:editing,after:item}:item);
+      form.reset();
+      leaveEditor();
+    } catch(error) {
+      if(error instanceof StaleEntry)return;
+      setIssue(error instanceof PhotoDecodeError?'عکس باز نشد. یک تصویر سالم انتخاب کن.':'ذخیره انجام نشد. فضای مرورگر را بررسی کن.');
+    }
   }
   const entries=rows.data??[];
   return <details onToggle={event=>setOpen(event.currentTarget.open)} id="diary" className="pace-training-panel atlas">
@@ -129,11 +154,11 @@ function DeviceLog({scope}:{scope:string}){
     {open && <>
     <p>فقط در همین مرورگر و پروفایل ذخیره می‌شود. در حالت مهمان هرکس به این مرورگر دسترسی دارد می‌تواند پروفایل را باز کند. پاک کردن داده‌های مرورگر، دفتر را پاک می‌کند.</p>
     <div className="atlas-fields">
-      <input aria-label="تاریخ دفتر" type="date" disabled={change.isPending} value={day} onChange={e=>setDay(e.target.value)}/>
-      <button type="button" disabled={change.isPending} onClick={()=>{setPhoto(!photo);setIssue('');setIcon('');}}>{photo?'ثبت خوراک':'ثبت عکس پیشرفت'}</button>
+      <input aria-label="تاریخ دفتر" type="date" disabled={change.isPending||!!editing} value={day} onChange={e=>setDay(e.target.value)}/>
+      <button type="button" disabled={change.isPending||!!editing} onClick={()=>{setPhoto(!photo);setIssue('');setIcon('');}}>{photo?'ثبت خوراک':'ثبت عکس پیشرفت'}</button>
     </div>
     <div className="atlas-fields">
-      <RecordedDays days={dates.data??[]} label="روزهای ثبت‌شده" value={day} onSelect={setDay} disabled={change.isPending}/>
+      <RecordedDays days={dates.data??[]} label="روزهای ثبت‌شده" value={day} onSelect={setDay} disabled={change.isPending||!!editing}/>
       {dates.isError&&<button type="button" onClick={()=>void dates.refetch()}>تلاش دوباره برای خواندن روزها</button>}
     </div>
     {rows.isSuccess&&<section aria-label="خلاصهٔ تغذیه" aria-live="polite">
@@ -142,25 +167,38 @@ function DeviceLog({scope}:{scope:string}){
         <div key={field}><dt>{field}</dt><dd>{faNumber.format(entries.reduce((sum,row)=>sum+(row.nutrients?.[i]??0),0))}</dd></div>
       )}</dl>
     </section>}
-    <form key={String(photo)+day} className="pace-log-form" onSubmit={submit}>
-      <label>{photo?'یادداشت عکس':'نام غذا و مقدار مصرف'}<input name="title" required maxLength={180}/></label>
+    <form ref={formRef} key={editing?.id??String(photo)+day} className="pace-log-form" onSubmit={submit}>
+      {editing&&<strong>ویرایش وعده · {editing.title}</strong>}
+      <label>{photo?'یادداشت عکس':'نام غذا و مقدار مصرف'}<input name="title" defaultValue={editing?.title} required maxLength={180}/></label>
       {photo?<input aria-label="تصویر پیشرفت" type="file" name="image" required accept="image/jpeg,image/png,image/webp"/>:<>
         <label>تصویر اختیاری غذا · جست‌وجوی انگلیسی<input list="food-options" value={icon} onChange={e=>setIcon(e.target.value)}/></label>
         <datalist id="food-options">{foods.map(id=><option key={id} value={id}/>)}</datalist>
         {foods.includes(icon)&&<img width="80" alt={icon} src={import.meta.env.BASE_URL+'illustrations/food/'+icon+'.webp'}/>}
         <p>مقادیر کل سهم مصرفی را وارد کن. انتخاب عکس ارزش غذایی را تعیین نمی‌کند.</p>
-        <div className="gym-nutrients">{fields.map(name=><label key={name}>{name}<input required type="number" step="0.1" min="0" max="100000" inputMode="decimal" name={name}/></label>)}</div>
+        <div className="gym-nutrients">{fields.map((name,i)=><label key={name}>{name}<input defaultValue={editing?.nutrients?.[i]} required type="number" step="0.1" min="0" max="100000" inputMode="decimal" name={name}/></label>)}</div>
       </>}
-      <button disabled={change.isPending||!day}>ذخیره در دفتر</button>
+      <button disabled={change.isPending||!day||change.error instanceof StaleEntry}>{editing?'ذخیرهٔ تغییرات وعده':'ذخیره در دفتر'}</button>
+      {editing&&<button type="button" disabled={change.isPending} onClick={leaveEditor}>لغو ویرایش</button>}
     </form>
-    {(issue||rows.isError||change.isError)&&<p role="alert">{issue||'دسترسی به دفتر انجام نشد.'}</p>}
+    {change.error instanceof StaleEntry?<div role="alert">این مورد در پنجرهٔ دیگری تغییر کرده یا حذف شده است.
+      <button type="button" onClick={()=>{leaveEditor();void rows.refetch();}}>خواندن نسخهٔ جدید</button>
+    </div>:(issue||rows.isError||change.isError)&&<p role="alert">{issue||'دسترسی به دفتر انجام نشد.'}</p>}
     <PhotoCompare days={dates.data??[]} key={day} scope={scope} day={day} current={entries}/>
     {entries.map(row=><article key={row.id} className="pace-training-panel">
       <strong>{row.title}</strong>
       {row.image&&<Picture file={row.image}/>}
       {row.icon&&foods.includes(row.icon)&&<img width="72" alt={row.icon} src={import.meta.env.BASE_URL+'illustrations/food/'+row.icon+'.webp'}/>}
       {row.nutrients&&<small>{row.nutrients.map((n,i)=>fields[i]+' '+faNumber.format(n)).join(' · ')}</small>}
-      <button type="button" disabled={change.isPending} onClick={()=>{if(window.confirm('این مورد از دفتر حذف شود؟'))change.mutate(row.id)}}>حذف از دفتر</button>
+      {row.nutrients&&<button type="button" disabled={change.isPending||!!editing} onClick={()=>{
+        const draft=formRef.current;
+        if(draft && Array.from(draft.querySelectorAll('input')).some(input=>input.value) && !window.confirm('ورودی ذخیره‌نشده کنار گذاشته شود؟'))return;
+        change.reset();
+        setIssue('');
+        setPhoto(false);
+        setIcon(row.icon??'');
+        setEditing(row);
+      }}>ویرایش وعده</button>}
+      <button type="button" disabled={change.isPending||!!editing} onClick={()=>{if(window.confirm('این مورد از دفتر حذف شود؟'))change.mutate({before:row})}}>حذف از دفتر</button>
     </article>)}
     <small>Based on GymMane by InlitX · <a href={import.meta.env.BASE_URL+'illustrations/NOTICE.txt'}>منابع و مجوز تصاویر</a></small>
     </>}
