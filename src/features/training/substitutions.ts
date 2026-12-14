@@ -58,3 +58,25 @@ export function sessionDay(source:TrainingDay,indices:readonly number[],changes:
     return edited;
   })};
 }
+
+// Store block IDs separately from the original indices used for dose and equipment.
+export function routineOrder(day:TrainingDay, saved?:number[]){
+  const blocks:number[][]=[];
+  day.exercises.forEach((item,index)=>{
+    if(item.group?.endsWith('2') && index && day.exercises[index-1].group===item.group[0]+'1'){
+      blocks[blocks.length-1].push(index);
+    }else blocks.push([index]);
+  });
+  const ids=blocks.map((_,i)=>i);
+  const order=saved && saved.length===ids.length && ids.every(id=>saved.includes(id)) ? saved : ids;
+  const expand=(sequence:number[])=>sequence.flatMap(id=>blocks[id]);
+  function move(index:number,step:-1|1){
+    const from=order.findIndex(id=>blocks[id].includes(index));
+    const to=from+step;
+    if(from<0||to<0||to>=order.length)return;
+    const next=[...order];
+    [next[from],next[to]]=[next[to],next[from]];
+    return {order:next,focus:expand(next).indexOf(index)};
+  }
+  return {positions:expand(order),move};
+}
