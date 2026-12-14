@@ -119,3 +119,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-14 — equipment and muscle discovery
 - 92 named suggestions across 14 muscle groups. Keep the chosen equipment when supported by the next muscle and clear it otherwise. Persian names are searchable alongside existing keywords. Catalog size and source attribution unchanged.
 - Synthetic tests cover selecting a variant and checking its player ID, retaining and clearing equipment, Persian search, unique suggestions and matching atlas IDs. This is a discovery list, not automatic program substitution.
+
+## 2026-12-14 — earned medals
+- Derive first unlock timestamps from completed sessions with recorded sets. Use exact elapsed milliseconds for hour thresholds, logged loads for volume, exercise identities and distinct Tehran training days for longest streaks. Added five streaks, one variety award and earned/pending filters.
+- Synthetic checks cover cutoff rounding, same-day sessions, empty and unfinished workouts, sorting and filtering. Dates reflect available history only.

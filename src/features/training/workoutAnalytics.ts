@@ -43,3 +43,49 @@ export function workoutDays(history:readonly Workout[]){
   }
   return days;
 }
+
+export function trainingAwards(history:readonly Workout[]){
+  const goals=[
+    ...[1,10,50,100,365,500,1000].map(target=>({key:target===1?'firstWorkout':'workouts'+target,target,unit:'جلسه',metric:'sessions' as const})),
+    ...[3,7,30,100,365].map(target=>({key:'streak'+target,target,unit:'روز پیاپی',metric:'streak' as const})),
+    {key:'exercises75',target:75,unit:'حرکت متفاوت',metric:'moves' as const},
+    ...[100,1000,10000].map(target=>({key:'sets'+target,target,unit:'ست',metric:'sets' as const})),
+    ...[10,50,100,500].map(target=>({key:'hours'+target,target,unit:'ساعت',metric:'hours' as const})),
+    ...[1,10,100,1000].map(target=>({key:target===1?'tonne1':'tonnes'+target,target,unit:'تن حجم تمرین',metric:'tonnes' as const})),
+  ];
+  const values={sessions:0,sets:0,hours:0,tonnes:0,moves:0,streak:0};
+  const earned=new Map<string,number>();
+  const moves=new Set<string>();
+  const runs=new Map<number,number>();
+  let duration=0,volume=0;
+  // Merge adjacent day ranges in completion order, including late finishes.
+  const sorted=history.filter(w=>w.finished!==undefined).sort((a,b)=>a.finished!-b.finished!);
+  for(const w of sorted){
+    const tasks=trainingTasks(w.day);
+    const before=values.sets;
+    for(const log of w.sets){
+      const exercise=tasks[log.task]?.exercise;
+      if(!exercise||log.amount<=0)continue;
+      values.sets++;
+      moves.add(exercise.label.trim().toLowerCase().replace(/[\s_-]+/g,' '));
+      if(exercise.unit==='reps'&&log.weight!==undefined)volume+=Math.round(log.weight*10)*log.amount;
+    }
+    if(values.sets===before)continue;
+    values.sessions++;
+    duration+=Math.max(0,w.finished!-w.started);
+    values.hours=Math.floor(duration/3600000);
+    values.tonnes=Math.floor(volume/10000);
+    values.moves=moves.size;
+    const day=Date.parse(tehranDay.format(w.started))/86400000;
+    if(!runs.has(day)){
+      const left=runs.get(day-1)??0,right=runs.get(day+1)??0;
+      const length=left+right+1;
+      runs.set(day,length).set(day-left,length).set(day+right,length);
+      values.streak=Math.max(values.streak,length);
+    }
+    for(const goal of goals){
+      if(!earned.has(goal.key)&&values[goal.metric]>=goal.target)earned.set(goal.key,w.finished!);
+    }
+  }
+  return goals.map(goal=>({...goal,value:values[goal.metric],earnedAt:earned.get(goal.key)}));
+}

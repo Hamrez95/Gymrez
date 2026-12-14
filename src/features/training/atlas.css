@@ -39,3 +39,9 @@
 .atlas-list[dir=rtl] bdi {grid-column:1/-1;font-size:.8rem;overflow-wrap:anywhere}
 .atlas-list[dir=rtl] small {font-size:.76rem}
 #atlas .atlas-list button:is(:hover,[aria-pressed=true]) {background:var(--pace-accent);color:var(--pace-on-accent)}
+
+.gym-award-tabs {display:flex;flex-wrap:wrap;gap:.45rem;margin-block:1rem}
+.gym-award-tabs button {min-height:44px;background:var(--pace-surface-raised);color:inherit;border:1px solid var(--pace-border-subtle);border-radius:1rem;padding:.45rem .9rem;cursor:pointer}
+.gym-award-tabs button[aria-pressed=true] {background:var(--pace-accent);color:var(--pace-on-accent)}
+.gym-awards progress {accent-color:var(--pace-accent)}
+.gym-awards figure {margin:0;min-width:0}

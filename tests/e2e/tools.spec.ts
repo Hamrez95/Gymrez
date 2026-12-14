@@ -47,7 +47,12 @@ test('filter movements, check plates, persist food and delete it',async({page})=
   await expect(page.getByText('سیب آزمایشی')).toHaveCount(0);
   await expect(totals).toHaveText(['۰','۰','۰','۰']);
   await page.locator('summary').filter({hasText:'مدال‌های من'}).click();
-  await expect(page.locator('.gym-awards img')).toHaveCount(18);
+  await expect(page.locator('.gym-awards img')).toHaveCount(24);
+  const tabs=page.getByRole("group",{name:"فیلتر مدال‌ها"});
+  await tabs.getByText("کسب‌شده").click();
+  await expect(page.getByText("هنوز مدالی کسب نشده است.")).toBeVisible();
+  await tabs.getByText("در مسیر").click();
+  await expect(page.locator(".gym-awards img")).toHaveCount(24);
 });
 
 test('offline meal corrections update totals once and reject stale edits',async({page,context},info)=>{
