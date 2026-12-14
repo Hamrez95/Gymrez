@@ -163,3 +163,6 @@ The player looks up the same round, movement label and unit from prior completed
 
 ### Localized workout logging
 Accept Persian, Arabic and Latin digits in set counters and normalize the decimal separator for loads. Reject invalid ranges and fractional reps before the append-only write. Browser coverage includes keyboard adjustment, zero RIR, reload and history.
+
+### Movement history search
+Filter completed sets and the recent-session chart using Persian or English names from the original workout snapshots. Normalize Arabic letter variants and spacing. Queries stay in component state and reset per profile. Browser test covers two performed movements, a planned but unlogged exercise and clearing the filter after reload.

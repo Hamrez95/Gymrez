@@ -211,3 +211,34 @@ test('validate Persian set inputs before committing and restore them after reloa
   await expect(page.getByText('تمرینت ثبت شد')).toBeVisible();
   await expect(page.locator('details li').filter({hasText:'RIR ۰'})).toContainText('۱۲٫۵ کیلوگرم');
 });
+
+test('history searches only performed movements and updates the chart',async({page},info)=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+  await page.locator('.pulse-folder').first().click();
+  await page.locator('.gym-adjust summary').click();
+  await page.getByLabel('تعداد نوبت‌ها',{exact:true}).selectOption('1');
+  await page.getByLabel('استراحت (ثانیه)',{exact:true}).selectOption('0');
+  await page.getByRole('button',{name:'شروع تمرین',exact:true}).click();
+  for(const [amount,position] of [['8','۱'],['10','۲']]){
+    await page.locator('#pulse-amount').fill(amount);
+    await page.getByRole('button',{name:'ثبت ست',exact:true}).click();
+    await expect(page.getByText(new RegExp('^'+position+' از .* ست و نوبت ثبت شده$'))).toBeVisible();
+  }
+  await page.getByRole('button',{name:'پایان و ذخیرهٔ جلسه'}).click();
+  await expect(page.getByText('تمرینت ثبت شد')).toBeVisible();
+  await page.reload();
+  const history=page.getByRole('region',{name:'سابقهٔ تمرین',exact:true});
+  const search=history.getByRole('searchbox');
+  await search.fill('بارفيكس');
+  await expect(history.locator('details li')).toHaveText(/بارفیکس.*۱۰ تکرار/);
+  await expect(history.locator('figure strong')).toHaveText('۱');
+  await search.fill('INCLINE dumbbell');
+  await expect(history.locator('details li')).toHaveText(/پرس بالاسینه.*۸ تکرار/);
+  await history.screenshot({path:info.outputPath('filtered-history.png')});
+  await search.fill('Leg press');
+  await expect(history.getByRole('status')).toContainText('ستی ثبت نشده');
+  await expect(history.locator('figure')).toHaveCount(0);
+  await history.getByRole('button',{name:'نمایش همهٔ جلسه‌ها'}).click();
+  await expect(history.locator('figure strong')).toHaveText('۲');
+});

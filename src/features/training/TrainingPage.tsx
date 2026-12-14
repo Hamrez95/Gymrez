@@ -1,7 +1,7 @@
 import { Awards, LoadTools } from "./GymTools";
 import { Notebook } from "./Notebook";
 import { MovementAtlas } from './MovementAtlas';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { findArt } from './atlas';
@@ -186,17 +186,49 @@ export function TrainingPage({ profileId }: { profileId: string }) {
     <section className="pace-training-panel" aria-labelledby="gymrez-training-history">
       <h2 id="gymrez-training-history">سابقهٔ تمرین</h2>
       {workouts.isSuccess && !workouts.data.history.length && <p>هنوز جلسه‌ای ثبت نشده است.</p>}
-      {workouts.data?.history.length ? <WorkoutChart records={workouts.data.history} /> : null}
-      {workouts.data?.history.map(record => <details key={record.id}>
-        <summary>{record.day.title} · {faDate.format(record.started)} · {number(record.sets.length)} از {number(trainingTasks(record.day).length)} ست و نوبت</summary>
-        <ul>{record.sets.map(log => {
-          const task = trainingTasks(record.day)[log.task];
-          return <li key={log.task}>{task.exercise.name} · {number(log.amount)} {task.exercise.unit === 'seconds' ? 'ثانیه' : 'تکرار'}{log.weight !== undefined && <> · {number(log.weight)} کیلوگرم</>}{log.rir !== undefined && <> · RIR {number(log.rir)}</>}</li>;
-        })}</ul>
-      </details>)}
+      {workouts.data?.history.length ? <SessionHistory key={profileId} records={workouts.data.history} /> : null}
     </section>
     </>}
   </section>;
+}
+
+function searchText(text:string) {
+  return text.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c-]+/g,'');
+}
+
+function SessionHistory({records}:{records:Workout[]}) {
+  const [query,setQuery]=useState('');
+  const needle=searchText(query);
+  const sessions=useMemo(()=>records.map(record=>{
+    const tasks=trainingTasks(record.day);
+    const rows=record.sets.flatMap(log=>{
+      const task=tasks[log.task];
+      if(!task)return [];
+      return [{log,task,names:[searchText(task.exercise.name),searchText(task.exercise.label)]}];
+    });
+    return {record,rows,total:tasks.length};
+  }),[records]);
+  const matches=sessions.flatMap(session=>{
+    if(!needle)return [session];
+    const rows=session.rows.filter(row=>row.names.some(name=>name.includes(needle)));
+    return rows.length?[{...session,rows}]:[];
+  });
+  return <>
+    <div className="pace-log-form">
+      <label>جست‌وجوی حرکت در سوابق
+        <input type="search" autoComplete="off" placeholder="نام فارسی یا انگلیسی حرکت" value={query} onChange={event=>setQuery(event.target.value)} />
+      </label>
+      {query && <Button variant="quiet" onClick={()=>setQuery('')}>نمایش همهٔ جلسه‌ها</Button>}
+    </div>
+    {needle && <p role="status">{matches.length
+      ? number(matches.reduce((sum,item)=>sum+item.rows.length,0))+' ست و نوبت در '+number(matches.length)+' جلسه'
+      : 'برای این حرکت ستی ثبت نشده است.'}</p>}
+    {matches.length>0 && <WorkoutChart records={matches.map(({record,rows})=>({...record,sets:rows.map(row=>row.log)}))} />}
+    {matches.map(({record,rows,total},index)=><details key={record.id+Boolean(needle)} open={Boolean(needle)&&index===0}>
+      <summary>{record.day.title} · {faDate.format(record.started)} · {number(rows.length)}{!needle && ' از '+number(total)} ست و نوبت</summary>
+      <ul>{rows.map(({log,task})=><li key={log.task}>{task.exercise.name} · ست {number(task.round)} · {number(log.amount)} {task.exercise.unit === 'seconds' ? 'ثانیه' : 'تکرار'}{log.weight !== undefined && <> · {number(log.weight)} کیلوگرم</>}{log.rir !== undefined && <> · RIR {number(log.rir)}</>}</li>)}</ul>
+    </details>)}
+  </>;
 }
 
 function WorkoutChart({ records }: { records: Workout[] }) {
