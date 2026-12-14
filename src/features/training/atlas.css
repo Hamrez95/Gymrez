@@ -45,3 +45,8 @@
 .gym-award-tabs button[aria-pressed=true] {background:var(--pace-accent);color:var(--pace-on-accent)}
 .gym-awards progress {accent-color:var(--pace-accent)}
 .gym-awards figure {margin:0;min-width:0}
+
+.gym-plates {margin-block:.8rem}
+.gym-plates>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(7rem,100%),1fr));gap:.6rem;margin-bottom:.6rem}
+.gym-plates input {display:block;width:100%;margin-top:.25rem;text-align:center}
+.gym-nearest {display:flex;flex-wrap:wrap;gap:.5rem}
