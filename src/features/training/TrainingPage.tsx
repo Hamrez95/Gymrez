@@ -304,7 +304,7 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
         <Counter label={task.exercise.unit==='seconds'?'زمان (ثانیه)':'تکرار'} name="amount" value={previous?.amount} />
         {task.exercise.unit === 'reps' && <>
           <Counter label="وزنه (کیلوگرم)" name="weight" value={previous?.weight} />
-          <label>تکرار مانده (RIR)<input name="rir" type="number" min="0" max="10" inputMode="numeric" /></label>
+          <label>تکرار مانده (RIR)<SetInput name="rir" min={0} max={10} /></label>
         </>}
         <Button type="submit" disabled={rest > 0} loading={busy}>ثبت ست</Button>
       </form>}
@@ -320,14 +320,38 @@ function Counter({label,name,value}:{label:string;name:string;value?:number}){
   const weight=name==='weight';
   const min=weight?0:1;
   const max=weight?1000:label==='تکرار'?500:7200;
+  return <div className="pulse-counter"><label htmlFor={'pulse-'+name}>{label}</label>
+    <SetInput name={name} label={label} min={min} max={max} value={value} />
+  </div>;
+}
+
+function SetInput({name,label,min,max,value}:{name:string;label?:string;min:number;max:number;value?:number}){
   const [raw,setRaw]=useState(value?.toString()??'');
+  const weight=name==='weight';
+  const valid=(weight ? /^\d+(?:\.\d)?$/ : /^\d+$/).test(raw) && Number(raw)>=min && Number(raw)<=max;
+  const invalid=raw!==''&&!valid;
+  const message='عدد ' + number(min) + ' تا ' + number(max) + (weight?' با حداکثر یک رقم اعشار':' بدون اعشار') + ' وارد کن.';
   function adjust(sign:number){
     const step=weight?2.5:max===7200?15:1;
-    setRaw(String(Math.min(max,Math.max(min,Math.round((Number(raw)+step*sign)*10)/10))));
+    const start=valid ? Number(raw) : 0;
+    setRaw(String(Math.min(max,Math.max(min,Math.round((start+step*sign)*10)/10))));
   }
-  return <div className="pulse-counter"><label htmlFor={'pulse-'+name}>{label}</label>
-    <div dir="ltr"><button type="button" aria-label={'کاهش '+label} onClick={()=>adjust(-1)}>−</button>
-    <input id={'pulse-'+name} name={name} type="number" min={min} max={max} step={weight?0.1:1} required={!weight} inputMode={weight?'decimal':'numeric'} value={raw} onChange={event=>setRaw(event.target.value)}/>
-    <button type="button" aria-label={'افزایش '+label} onClick={()=>adjust(1)}>+</button></div>
-  </div>;
+  const input=<input id={'pulse-'+name} name={name} type="text" role="spinbutton" dir="ltr"
+    aria-valuemin={min} aria-valuemax={max} aria-valuenow={valid?Number(raw):undefined}
+    aria-invalid={invalid} aria-describedby={invalid?'error-'+name:undefined}
+    required={name==='amount'} inputMode={weight?'decimal':'numeric'} value={raw}
+    ref={node=>{node?.setCustomValidity(invalid?message:'');}}
+    onKeyDown={event=>{
+      if(event.key==='ArrowUp'||event.key==='ArrowDown'){
+        event.preventDefault();
+        adjust(event.key==='ArrowUp'?1:-1);
+      }
+    }}
+    onChange={event=>setRaw(event.target.value.replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16)).replace(/٫/g,'.'))}/>;
+  return <>
+    {label?<div dir="ltr"><button type="button" aria-label={'کاهش '+label} onClick={()=>adjust(-1)}>−</button>
+      {input}
+      <button type="button" aria-label={'افزایش '+label} onClick={()=>adjust(1)}>+</button></div>:input}
+    {invalid&&<small role="alert" id={'error-'+name}>{message}</small>}
+  </>;
 }

@@ -181,3 +181,33 @@ test('repeat the corresponding historical round, keeping actual entries editable
   await expect(page.locator('.pace-previous-set')).toContainText('ست ۲ در');
   await page.locator('.pace-previous-set').screenshot({path:info.outputPath('prior-round.png')});
 });
+
+test('validate Persian set inputs before committing and restore them after reload',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+  await page.locator('.pulse-folder').first().click();
+  await page.getByRole('button',{name:'شروع تمرین',exact:true}).click();
+  const amount=page.locator('#pulse-amount');
+  const weight=page.locator('#pulse-weight');
+  const rir=page.locator('#pulse-rir');
+  const save=page.getByRole('button',{name:'ثبت ست',exact:true});
+  await amount.fill('۸٫۵');
+  await weight.fill('١٢٫٥');
+  await rir.fill('۱۱');
+  await save.click();
+  await expect(amount).toBeFocused();
+  await amount.fill('۸');
+  await amount.press('ArrowUp');
+  await expect(amount).toHaveValue('9');
+  await save.click();
+  await expect(rir).toBeFocused();
+  await rir.fill('۰');
+  await save.click();
+  await expect(page.getByRole('timer')).toBeVisible();
+  await page.reload();
+  await expect(amount).toHaveValue('9');
+  await expect(weight).toHaveValue('12.5');
+  await page.getByRole('button',{name:'پایان و ذخیرهٔ جلسه'}).click();
+  await expect(page.getByText('تمرینت ثبت شد')).toBeVisible();
+  await expect(page.locator('details li').filter({hasText:'RIR ۰'})).toContainText('۱۲٫۵ کیلوگرم');
+});
