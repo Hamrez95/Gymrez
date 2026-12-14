@@ -3,7 +3,7 @@ import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {useState} from 'react';
 import {type Adjustments} from './substitutions';
 
-type Options={indices:number[];changes:Adjustments};
+type Options={order?:number[];indices:number[];changes:Adjustments};
 type Saved={slot:string;revision:number;options:Options|null};
 const db=new Dexie('gymrez-device-routines') as Dexie & {days:EntityTable<Saved,'slot'>};
 db.version(1).stores({days:'slot'});
@@ -30,7 +30,7 @@ export function useRoutineDefaults(slot:string,enabled:boolean){
   async function save(options:Options|null){
     if(!saved.data||writing)return;
     const expected=drafts[slot]?.base??saved.data.revision;
-    const record={slot,revision:expected+1,options:options?{indices:options.indices,changes:options.changes}:null};
+    const record={slot,revision:expected+1,options:options?{order:options.order,indices:options.indices,changes:options.changes}:null};
     setWriting(true);
     try{
       await db.transaction('rw',db.days,async()=>{

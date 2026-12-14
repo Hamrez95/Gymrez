@@ -151,3 +151,6 @@ Keep the queued active workout visible across remote refresh, offline restart an
 
 ### Progress readings
 Manual measurement fields accept Persian, Arabic and Latin decimals and focus invalid entries. The chart compares with the preceding dated reading from the same source. Fat changes use percentage points. Browser coverage includes validation, reload and chart navigation with synthetic readings.
+
+### Reordering the built-in routine
+Move exercises or entire supersets before starting. Order persists with optional per-profile device defaults. Substitutions and dose remain attached to original exercise IDs. Browser tests cover reload and resume. Imported documents and past snapshots stay unchanged.

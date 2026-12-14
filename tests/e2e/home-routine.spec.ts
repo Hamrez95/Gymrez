@@ -106,3 +106,25 @@ test('day defaults persist locally and reject stale edits',async({page,context},
   await expect(page.locator('.pulse-swap button')).toBeEnabled();
   await expect(page.locator('#pulse-list li').first()).toContainText('پرس بالاسینه دمبل');
 });
+
+test('move an edited exercise, save the order and resume the reordered workout',async({page},info)=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+  await page.locator('.pulse-folder').first().click();
+  await page.locator('.pulse-swap button').click();
+  await page.locator('.gym-adjust summary').click();
+  await page.getByLabel('تعداد نوبت‌ها',{exact:true}).selectOption('2');
+  await page.getByRole('button',{name:'یک جایگاه پایین‌تر'}).click();
+  const rows=page.locator('#pulse-list li');
+  await expect(rows.nth(1)).toContainText('جایگزین');
+  await expect(rows.nth(1)).toContainText('۲ ست');
+  await page.locator('.gym-adjust').screenshot({path:info.outputPath('reorder.png')});
+  await page.getByRole('button',{name:'ذخیره برای دفعات بعد'}).click();
+  await expect(page.getByText(/تنظیمات ذخیره‌شدهٔ این روز فعال است/)).toBeVisible();
+  await page.reload();
+  await expect(rows.nth(1)).toContainText('جایگزین');
+  await page.getByRole('button',{name:'شروع تمرین',exact:true}).click();
+  await expect(page.locator('.pulse-now img')).toHaveAttribute('src',/assisted-pull-up\.svg/);
+  await page.reload();
+  await expect(page.locator('.pulse-now img')).toHaveAttribute('src',/assisted-pull-up\.svg/);
+});

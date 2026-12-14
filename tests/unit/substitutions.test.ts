@@ -1,6 +1,6 @@
 import {test,expect} from 'vitest';
 import {starter} from '../../src/features/training/routine';
-import {sessionDay,alternative,adjust} from '../../src/features/training/substitutions';
+import {sessionDay,alternative,adjust,routineOrder} from '../../src/features/training/substitutions';
 import {trainingTasks} from '../../src/features/training/trainingModel';
 import {findArt} from '../../src/features/training/atlas';
 
@@ -33,4 +33,20 @@ test('paired rounds stay aligned and rest belongs to one exercise only',()=>{
   expect(day.exercises[6].rest).toBe(75);
   expect(adjust(day,changes,5,'sets',0)).toBe(changes);
   expect(adjust(day,changes,5,'rest',601)).toBe(changes);
+});
+
+test('moving either half keeps each superset intact and never duplicates exercises',()=>{
+  for(const day of starter.training.days){
+    const layout=routineOrder(day);
+    expect(layout.move(0,-1)).toBeUndefined();
+    expect(routineOrder(day,[1,1]).positions).toEqual(layout.positions);
+    const first=day.exercises.findIndex(e=>e.group?.endsWith('1'));
+    if(first<0)continue;
+    const moved=layout.move(first+1,-1)!;
+    expect(moved.order).toEqual(layout.move(first,-1)?.order);
+    const next=routineOrder(day,moved.order);
+    expect(next.positions.slice(moved.focus-1,moved.focus+1)).toEqual([first,first+1]);
+    expect([...next.positions].sort((a,b)=>a-b)).toEqual(layout.positions);
+    expect(routineOrder(day,next.move(first,1)?.order).positions).toEqual(layout.positions);
+  }
 });

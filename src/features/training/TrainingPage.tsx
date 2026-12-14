@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { findArt } from './atlas';
 import {useRoutineDefaults} from './useRoutineDefaults';
-import { adjust, alternative, sessionDay } from './substitutions';
+import { adjust, alternative, routineOrder, sessionDay } from './substitutions';
 import { starter } from './routine';
 import { Icon } from '../../shared/design/Icon';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -46,10 +46,12 @@ export function TrainingPage({ profileId }: { profileId: string }) {
   const source = plan?.days[day] ?? plan?.days[0];
   const slot=JSON.stringify([userId??'guest',activeProfile?.householdId,profileId,starter.id,day]);
   const defaults=useRoutineDefaults(slot,current===starter);
-  const {indices,changes}=defaults.current;
+  const {indices,changes,order}=defaults.current;
   const locked=busy||defaults.writing||defaults.loading;
-  const selected=current===starter && source ? sessionDay(source,indices,changes) : source;
-  const position=source?.exercises[focus]?focus:0;
+  const layout=current===starter && source ? routineOrder(source,order) : undefined;
+  const adjusted=layout && source ? sessionDay(source,indices,changes) : undefined;
+  const selected=layout && adjusted ? {...adjusted,exercises:layout.positions.map(i=>adjusted.exercises[i])} : source;
+  const position=layout?.positions[focus]??layout?.positions[0]??focus;
   const original=source?.exercises[position];
   const option=current===starter && original ? alternative(original) : undefined;
   const replaced=indices.includes(position);
@@ -129,7 +131,7 @@ export function TrainingPage({ profileId }: { profileId: string }) {
               {selected.exercises.map((item, i) => <li key={item.name}>
                 <button aria-pressed={i === focus} onClick={() => {setFocus(i);if(matchMedia('(max-width: 760px)').matches) document.getElementById('pulse-demo')?.scrollIntoView({block:'start'});}} type="button">
                   <span className="pulse-thumb">{findArt(item.label)?<img alt="" loading="lazy" width="50" height="50" src={import.meta.env.BASE_URL+'illustrations/poses/'+findArt(item.label)+'.svg'}/>:<Icon name="dumbbell"/>}</span>
-                  <strong>{item.name}{current===starter && indices.includes(i) && <small> · جایگزین</small>}</strong>
+                  <strong>{item.name}{current===starter && indices.includes(layout?.positions[i]??i) && <small> · جایگزین</small>}</strong>
                   <small>{number(item.sets)} {item.unit === 'seconds' ? 'نوبت' : 'ست'} · {item.target}</small>
                   {item.group && <bdi className="pace-exercise-group">{item.group}</bdi>}
                 </button>
@@ -148,7 +150,16 @@ export function TrainingPage({ profileId }: { profileId: string }) {
               {!active && current===starter && source && original && <details className="gym-adjust">
                 <summary>تنظیم همین جلسه · {number(exercise.sets)} نوبت · {restLabel(exercise)}</summary>
                 <p>برای استفادهٔ دوباره، بالای فهرست حرکت‌ها «ذخیره برای دفعات بعد» را بزن.</p>
-                {exercise.group && <p>تعداد ست برای هر دو حرکت سوپرست تغییر می‌کند.</p>}
+                {exercise.group && <p>ترتیب و تعداد ست برای هر دو حرکت سوپرست تغییر می‌کند.</p>}
+                <p role="status">حرکت {number(focus+1)} از {number(selected.exercises.length)}</p>
+                <div>{([-1,1] as const).map(step=>{
+                  const destination=layout?.move(position,step);
+                  return <Button key={step} disabled={locked||!destination} variant="secondary" onClick={()=>{
+                    if(!destination)return;
+                    defaults.edit({order:destination.order});
+                    setFocus(destination.focus);
+                  }}>{step===-1?'یک جایگاه بالاتر':'یک جایگاه پایین‌تر'}</Button>;
+                })}</div>
                 <div>{(['sets','rest'] as const).map(field=>{
                   const label=field==='sets'?'تعداد نوبت‌ها':'استراحت (ثانیه)';
                   const values=field==='sets'?Array.from({length:10},(_,i)=>i+1):[...new Set([0,15,20,30,45,60,75,90,120,150,180,240,300,original.rest])].sort((a,b)=>a-b);
