@@ -66,12 +66,12 @@ export function TrainingPage({ profileId }: { profileId: string }) {
 
   async function commit(action: () => Promise<unknown>) {
     setBusy(true);
-    setSavedAction(0);
+    setSavedAction(previous=>-Math.abs(previous));
     setError('');
     try {
       const finishing = Boolean(active?.sets.length);
       await action();
-      setSavedAction(Date.now());
+      setSavedAction(previous=>Math.abs(previous)+1);
       if(!active) {
         setSwaps({});
         setSettings({});
