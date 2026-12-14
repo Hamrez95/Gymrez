@@ -150,3 +150,34 @@ test('home and programs reflect the saved opening exercise and session count',as
   await card.click();
   await expect(page.locator('#pulse-list li').first()).toContainText('بارفیکس کمکی دستگاه');
 });
+
+test('repeat the corresponding historical round, keeping actual entries editable',async({page},info)=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+  const day=page.locator('.pulse-folder').first();
+  const start=page.getByRole('button',{name:'شروع تمرین',exact:true});
+  const reps=page.locator('#pulse-amount');
+  const log=page.getByRole('button',{name:'ثبت ست',exact:true});
+  await day.click();
+  await page.locator('.gym-adjust summary').click();
+  await page.getByLabel('استراحت (ثانیه)',{exact:true}).selectOption('0');
+  await start.click();
+  await reps.fill('8');
+  await log.click();
+  await expect(page.locator('.pulse-now')).toContainText('ست ۲ از');
+  await reps.fill('6');
+  await log.click();
+  await expect(page.locator('.pulse-now')).toContainText('ست ۳ از');
+  await page.getByRole('button',{name:'پایان و ذخیرهٔ جلسه'}).click();
+  await expect(page.getByText('تمرینت ثبت شد')).toBeVisible();
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+  await day.click();
+  await start.click();
+  await expect(reps).toHaveValue('8');
+  await reps.fill('9');
+  await log.click();
+  await expect(reps).toHaveValue('6');
+  await expect(page.locator('.pace-previous-set')).toContainText('ست ۲ در');
+  await page.locator('.pace-previous-set').screenshot({path:info.outputPath('prior-round.png')});
+});

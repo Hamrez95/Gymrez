@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { trainingAwards, workoutAnalytics, workoutDays, previousPerformance } from '../../src/features/training/workoutAnalytics';
+import { trainingAwards, workoutAnalytics, workoutDays, priorRound, previousPerformance } from '../../src/features/training/workoutAnalytics';
 import type { Workout } from '../../src/features/training/trainingModel';
 const workout: Workout = { id: 'synthetic', profileId: 'profile', documentId: 'doc', started: 1000, finished: 121000,
   day: { title: 'Synthetic session', warmup: '', exercises: [
@@ -46,4 +46,22 @@ it('unlocks on the first qualifying completion without rounding or counting empt
   expect(awards.find(g=>g.key==='hours10')?.earnedAt).toBe(second.finished);
   expect(awards.find(g=>g.key==='exercises75')?.value).toBe(2);
   expect(awards.find(g=>g.key==='tonne1')?.earnedAt).toBeUndefined();
+});
+
+it('matches a completed round after reordering without mixing profiles, units or later sessions',()=>{
+  const [curl,plank]=workout.day.exercises;
+  const active={...workout,id:'new',started:200000,finished:undefined,sets:[]};
+  const task={exercise:curl,round:1};
+  const moved={...workout,day:{...workout.day,exercises:[plank,curl]},sets:[{task:1,amount:9},{task:2,amount:5}]};
+  const wrong=[
+    {...workout,profileId:'other'},
+    {...workout,started:300000},
+    {...workout,finished:undefined},
+    {...workout,day:{...workout.day,exercises:[{...curl,unit:'seconds' as const}]}},
+  ];
+  expect(priorRound(wrong,active,task)).toBeUndefined();
+  expect(priorRound([moved],active,task)?.amount).toBe(9);
+  expect(priorRound([moved],active,{...task,round:2})?.amount).toBe(5);
+  expect(priorRound([moved],active,{...task,round:3})).toBeUndefined();
+  expect(priorRound([moved],active,{...task,exercise:{...curl,label:'machine curl'}})).toBeUndefined();
 });

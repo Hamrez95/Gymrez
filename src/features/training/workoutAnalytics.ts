@@ -89,3 +89,18 @@ export function trainingAwards(history:readonly Workout[]){
   }
   return goals.map(goal=>({...goal,value:values[goal.metric],earnedAt:earned.get(goal.key)}));
 }
+
+// Resolve against each historical snapshot, since substitutions and order can change.
+export function priorRound(history: readonly Workout[], active: Workout, task: ReturnType<typeof trainingTasks>[number]) {
+  const candidates = history.filter(w => w.profileId === active.profileId && w.finished !== undefined &&
+    w.id !== active.id && w.started < active.started).sort((a,b) => b.started - a.started);
+  for (const session of candidates) {
+    const tasks = trainingTasks(session.day);
+    const log = session.sets.find(entry => {
+      const prior = tasks[entry.task];
+      return prior?.round === task.round && prior.exercise.label === task.exercise.label &&
+        prior.exercise.unit === task.exercise.unit;
+    });
+    if (log) return { ...log, started: session.started };
+  }
+}
