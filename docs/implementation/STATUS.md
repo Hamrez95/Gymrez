@@ -160,3 +160,6 @@ Home and Programs read saved starter options by account, household, profile and 
 
 ### Matching set history
 The player looks up the same round, movement label and unit from prior completed snapshots within the profile, even after reordering. Falls back to the current session when no historical round matches. Browser tests distinguish initial and later reps from a manual edit.
+
+### Localized workout logging
+Accept Persian, Arabic and Latin digits in set counters and normalize the decimal separator for loads. Reject invalid ranges and fractional reps before the append-only write. Browser coverage includes keyboard adjustment, zero RIR, reload and history.
