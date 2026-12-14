@@ -59,8 +59,12 @@ export async function cloudSaveMeasurement(scope: Scope, value: Measurement, ign
   const { data, error } = ignoreDuplicate ? await scope.client.from('body_measurements').upsert(record, { onConflict: 'profile_id,measurement_date,source', ignoreDuplicates: true }).select('id') : await scope.client.from('body_measurements').insert(record).select('id');
   if (error) {
     if (id && error.code === '23505') {
-      const existing = await scope.client.from('body_measurements').select('id').eq('id', id).eq('profile_id', scope.profileId).maybeSingle();
-      if (!existing.error && existing.data) return true;
+      const existing = await scope.client.from('body_measurements').select('id,metrics')
+        .eq('id', id).eq('profile_id', scope.profileId).eq('household_id', scope.householdId).maybeSingle();
+      // A lost acknowledgement and a divergent remote edit can both produce 23505.
+      if (existing.error) throw cloudError(existing.error, 'بررسی نسخهٔ سرور اندازه‌گیری انجام نشد.');
+      if (existing.data?.id === id && canonical(existing.data.metrics) === canonical(record.metrics)) return true;
+      throw new CloudError('اندازه‌گیری سرور با نسخهٔ دستگاه متفاوت است.', 'conflict');
     }
     throw cloudError(error, 'ثبت اندازه‌گیری در دیتابیس انجام نشد.');
   }

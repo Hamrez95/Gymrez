@@ -142,3 +142,6 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 
 ### Meal portions
 Notebook accepts Persian, Arabic and Latin decimals for direct totals or nutrition per 100 g. Original label values and consumed weight stay in the local entry for offline edits. Browser coverage includes invalid weight, reload and recalculation.
+
+### Measurement retries
+A duplicate write now requires matching metrics under the same household, profile and row ID. Keep divergent entries for explicit conflict resolution. Preserve read failure classification during verification. Synthetic browser tests cover matching and divergent responses across reload.
