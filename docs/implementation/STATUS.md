@@ -107,3 +107,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-14 — profile and sync
 - Profile shows completed session totals and a separate active session resume action, links to history, awards, notebook and programs, and explains local storage. Manual queue retry checks household and user, then refreshes workout and measurement queries.
 - Synthetic phone and desktop coverage includes profile switching, active session separation, resume and diary navigation. Physical watch and live private session checks remain open.
+
+## 2026-12-14 — watch browser controls
+- Open an active workout on a compatible browser and choose نمای ساعت. Reuse the same workout snapshot, form, rest controls, conflict queue and profile scope. Exit for finish/cancel. The URL flag contains no credential. Guest sessions remain local. Two devices require separate authorized sessions with access to the same profile.
+- Production PWA test uses a synthetic API and two isolated Chromium clients, one at 240×240 with touch. Exercise offline set, pause, reload, reconnect, phone recovery, resume and skip. This is browser support only. Physical hardware and native watchOS / Wear OS integration are unverified.
