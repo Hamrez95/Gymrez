@@ -375,3 +375,32 @@ test('installed deep links use the public shell without waiting for a stalled do
   await page.reload();
   await expect(page.locator('#pulse-list li')).toHaveCount(9);
 });
+
+for(const changed of [false,true]){
+  test('duplicate measurement acknowledgement, remote changed = '+changed,async({page,context})=>{
+    const readings:Record<string,unknown>[]=[];
+    await installDevice(context,new Map(),readings);
+    await page.route('**/body_measurements*',async route=>{
+      if(route.request().method()==='POST'&&!readings.length){
+        // Simulate an earlier commit whose response never reached the device.
+        const row=route.request().postDataJSON();
+        if(changed)row.metrics.weight=81;
+        readings.push(row);
+      }
+      await route.fallback();
+    });
+    await page.goto('/');
+    await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+    await page.getByRole('link',{name:'پیشرفت',exact:true}).click();
+    await page.getByRole('button',{name:'ثبت اندازه‌گیری جدید'}).click();
+    await page.getByRole('spinbutton',{name:'وزن · کیلوگرم',exact:true}).fill('72');
+    await page.getByRole('button',{name:'ذخیرهٔ اندازه‌گیری'}).click();
+    await expect.poll(()=>readings.length).toBe(1);
+    const status=page.getByRole('complementary',{name:'همگام‌سازی'});
+    const message=changed?'تعارض با نسخهٔ سرور':'تغییر ارسال‌نشده‌ای';
+    await expect(status).toContainText(message);
+    await page.reload();
+    await expect(status).toContainText(message);
+    expect(readings).toHaveLength(1);
+  });
+}
