@@ -103,3 +103,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-14 — optional offline routine images
 - Programs offers explicit preparation for the three built-in days, alternatives and atlas credits. Three concurrent requests at most, stop and retry, check the installed worker cache before counting each file. Recheck after shell upgrades or browser eviction. No personal files or API calls in the pack.
 - Production PWA test simulates a delayed HTTP 503 then retry, disconnects, and opens an assisted pull-up poster and player.
+
+## 2026-12-14 — profile and sync
+- Profile shows completed session totals and a separate active session resume action, links to history, awards, notebook and programs, and explains local storage. Manual queue retry checks household and user, then refreshes workout and measurement queries.
+- Synthetic phone and desktop coverage includes profile switching, active session separation, resume and diary navigation. Physical watch and live private session checks remain open.

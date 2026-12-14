@@ -58,9 +58,9 @@ export function SyncStatus({ userId, householdId, profileId }: Identity) {
     setBusy(true); setError('');
     try {
       const scope = await cloudScope(profileId);
-      if (!scope || scope.userId !== userId) throw new Error('ابتدا اتصال حساب خصوصی را برقرار کن.');
+      if (!scope || scope.userId !== userId || scope.householdId !== householdId) throw new Error('ابتدا اتصال حساب خصوصی را برقرار کن.');
       await drainQueue(scope, true);
-      await client.invalidateQueries({ queryKey });
+      await Promise.all([queryKey, workoutKey(profileId), measurementKey(profileId)].map(key => client.invalidateQueries({ queryKey: key })));
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'ارسال انجام نشد.'); }
     finally { setBusy(false); }
   }

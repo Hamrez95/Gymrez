@@ -264,3 +264,30 @@ test('prepare routine art, retry a failed frame and replay offline',async({page,
   await expect(page.locator('#pulse-demo svg[aria-label="assisted pull up"]')).toBeVisible();
   expect(await page.locator('#pulse-list img').nth(1).evaluate(async(img:HTMLImageElement)=>{await img.decode();return img.naturalWidth;})).toBeGreaterThan(0);
 });
+
+test('profile resumes the right guest session and links to the diary',async({page},info)=>{
+  test.skip(info.project.name==='pwa-offline','Guest navigation covered on phone and desktop');
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+  await page.locator('.pulse-folder').first().click();
+  await page.getByRole('button',{name:'شروع تمرین',exact:true}).click();
+  await expect(page.locator('.pulse-now')).toBeVisible();
+  await page.locator('a[href$="/profile"]:visible').first().click();
+  const profile=page.locator('.gym-profile');
+  await expect(profile.locator('.gym-resume')).toContainText('۰ از');
+  await expect(profile.locator('dd')).toHaveText(['۰','۰','۰']);
+  await profile.locator('summary').click();
+  await expect(profile.getByText(/دفتر غذا، عکس‌های پیشرفت/)).toBeVisible();
+  await profile.screenshot({path:info.outputPath('profile.png')});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole('button',{name:'انتخاب پروفایل Ryxy'}).click();
+  await expect(profile.locator('h1')).toContainText('Ryxy');
+  await expect(profile.locator('dd')).toHaveCount(3);
+  await expect(profile.locator('.gym-resume')).toHaveCount(0);
+  await page.getByRole('button',{name:'انتخاب پروفایل hamrez95'}).click();
+  await profile.locator('.gym-resume').click();
+  await expect(page.locator('.pulse-now')).toBeVisible();
+  await page.locator('a[href$="/profile"]:visible').first().click();
+  await profile.getByRole('link',{name:'دفتر تغذیه و عکس'}).click();
+  await expect(page.locator('#diary[open]')).toBeVisible();
+});
