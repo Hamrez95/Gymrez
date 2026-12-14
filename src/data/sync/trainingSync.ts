@@ -179,7 +179,7 @@ export async function acceptServerVersion(identity: Identity, entity: string) {
     await syncDb.transaction('rw', syncDb.cache, syncDb.operations, async () => {
       const key = cacheKey(identity, kind);
       const row = await syncDb.cache.get(key);
-      let value: unknown = remote;
+      let value: unknown;
       if (first.kind === 'measurement') {
         const current = (row?.value ?? []) as Measurement[];
         value = [...current.filter(item => item.date !== first.measurement.date || item.source !== first.measurement.source),
