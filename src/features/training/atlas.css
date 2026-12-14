@@ -34,3 +34,8 @@
 .diary-totals dt {font-size:.82rem;color:var(--pace-text-muted)}
 .diary-totals dd {font-size:1.35rem;font-weight:800;margin:0;color:var(--pace-accent);overflow-wrap:anywhere}
 #diary .pace-log-form button[type=submit],#diary .pace-log-form button:not([type]) {background:var(--pace-accent);color:var(--pace-on-accent);font-weight:800}
+
+.atlas-list[dir=rtl] button {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem .6rem;text-align:right;align-items:center}
+.atlas-list[dir=rtl] bdi {grid-column:1/-1;font-size:.8rem;overflow-wrap:anywhere}
+.atlas-list[dir=rtl] small {font-size:.76rem}
+#atlas .atlas-list button:is(:hover,[aria-pressed=true]) {background:var(--pace-accent);color:var(--pace-on-accent)}

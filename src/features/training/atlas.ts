@@ -1,3 +1,4 @@
+import {movementNames} from './discovery';
 import ids from './atlas.json';
 
 const words: Record<string,string> = {
@@ -20,7 +21,7 @@ export const catalog = ids.map(id => {
   const tokens = id.split('-');
   const tags = tokens.filter(t => t !== 'curl' || !/leg|hamstring|wrist/.test(id)).map(t => words[t]);
   const extra = Object.entries(phrases).filter(([key]) => id.includes(key)).map(([,value]) => value);
-  return { id, tokens, name:id.replaceAll('-', ' '), index:normalize([id,...tags,...extra].join(' ')) };
+  return { id, tokens, name:id.replaceAll('-', ' '), index:normalize([id,movementNames[id],...tags,...extra].join(' ')) };
 });
 export function findArt(label:string) {
   const id = label.trim().toLowerCase().replace(/[\s_-]+/g,'-');

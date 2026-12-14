@@ -1,11 +1,21 @@
 import { test,expect } from 'vitest';
-import { choices,plates } from '../../src/features/training/discovery';
+import { choices,plates,movementNames } from '../../src/features/training/discovery';
 import { findArt } from '../../src/features/training/atlas';
 import foods from '../../src/features/training/foods.json';
 import manifest from '../../vendor/gymmane/manifest.json';
 
 test('equipment choices and food names point to shipped images',()=>{
-  for(const options of Object.values(choices)) for(const slug of Object.values(options)) expect(findArt(slug)).toBe(slug);
+  const seen=new Set<string>();
+  for(const options of Object.values(choices)){
+    const ids=Object.values(options).flat();
+    expect(new Set(ids).size).toBe(ids.length);
+    for(const slug of ids){
+      expect(findArt(slug)).toBe(slug);
+      expect(movementNames[slug]).toMatch(/[آ-ی]/);
+      seen.add(slug);
+    }
+  }
+  expect([...seen].sort()).toEqual(Object.keys(movementNames).sort());
   expect(Object.keys(manifest)).toHaveLength(1015);
   for(const slug of foods) expect('food/'+slug+'.webp' in manifest).toBe(true);
 });

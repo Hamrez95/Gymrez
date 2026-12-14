@@ -115,3 +115,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-14 — meal corrections
 - Edit a saved meal in place, including its label, optional image selection, calories and macros. Recalculate totals after IndexedDB commit. Guard edits and deletes with profile, day and revision checks. Existing unversioned records remain supported.
 - Synthetic browser test covers cancel, offline decimal correction, stale second tab, recovery and reload. Data stays in the device notebook.
+
+## 2026-12-14 — equipment and muscle discovery
+- 92 named suggestions across 14 muscle groups. Keep the chosen equipment when supported by the next muscle and clear it otherwise. Persian names are searchable alongside existing keywords. Catalog size and source attribution unchanged.
+- Synthetic tests cover selecting a variant and checking its player ID, retaining and clearing equipment, Persian search, unique suggestions and matching atlas IDs. This is a discovery list, not automatic program substitution.

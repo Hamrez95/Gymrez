@@ -5,7 +5,7 @@ import { useReducedMotion } from 'motion/react';
 import { catalog, lookup } from './atlas';
 import { faNumber } from './trainingModel';
 import './atlas.css';
-import { choices } from './discovery';
+import { choices, movementNames } from './discovery';
 import { MuscleMap } from './MuscleMap';
 import { muscleLabels, type Muscle } from './trainingModel';
 
@@ -50,11 +50,11 @@ export function MovementAtlas() {
   const [muscle,pick] = useState<Muscle | ''>('');
   const [equipment,equip] = useState('');
   const options = muscle ? Object.entries(choices[muscle]) : [];
-  const matches = options.filter(([key]) => !equipment || key === equipment).map(([,value])=>value);
+  const matches = options.filter(([key]) => !equipment || key === equipment).flatMap(([,value])=>value);
   const results = muscle ? catalog.filter(item=>matches.includes(item.id)) : lookup(query,gear);
   function choose(value:Muscle|'') {
     pick(value);
-    equip('');
+    if(!value||!choices[value][equipment])equip('');
     setQuery('');
     setGear('');
   }
@@ -85,8 +85,8 @@ export function MovementAtlas() {
       </div>}
       <small role="status">{faNumber.format(results.length)} نتیجه · {muscle?'پیشنهادهای منتخب برای این عضله، برای جست‌وجوی کامل «همهٔ عضلات» را بزن.':'فیلتر تجهیزات بر اساس نام حرکت است'}</small>
       {current ? <div className="pace-training-grid">
-        <div><h3 dir="ltr">{current.name}</h3><PosePlayer key={current.id} id={current.id}/></div>
-        <div className="atlas-list" key={gear+':'+query} dir="ltr">{results.map(item => <button type="button" key={item.id} aria-pressed={current === item} onClick={() => select(item.id)}>{item.name}</button>)}</div>
+        <div>{movementNames[current.id]&&<h3>{movementNames[current.id]}</h3>}<h3 dir="ltr">{current.name}</h3><PosePlayer key={current.id} id={current.id}/></div>
+        <div className="atlas-list" key={[gear,query,muscle,equipment].join(':')} dir={muscle?'rtl':'ltr'}>{results.map(item => <button type="button" key={item.id} aria-pressed={current === item} onClick={() => select(item.id)}>{muscle&&<><strong>{movementNames[item.id]}</strong><small>{options.find(([,ids])=>ids.includes(item.id))?.[0]}</small></>}<bdi dir="ltr">{item.name}</bdi></button>)}</div>
       </div> : <button type="button" onClick={() => {setGear('');setQuery('');}}>پاک کردن فیلترها</button>}
     </>}
   </details>;
