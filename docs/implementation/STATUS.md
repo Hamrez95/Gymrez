@@ -131,3 +131,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-14 — device photo encryption
 - Default new photos to password protection, with explicit plain storage available. Encrypt caption, MIME and bytes using AES-GCM, per-file random salt and IV, PBKDF2-SHA256 (600000 rounds). Bind the record ID, day and scope. No recovery secret or cloud copy. The date remains visible and device data can still be deleted. No automatic migration of older photos.
 - Synthetic tests inspect IndexedDB, reject a wrong password, unlock after reload offline and relock. Browser protection does not replace account access controls or secure a compromised browser.
+
+## 2026-12-14 — opt-in protection of older photos
+- The owner can replace one plain device photo and caption with an encrypted record. Decrypt and verify the bytes, caption and type before the revision-checked transaction. The old row stays untouched on verification failure. Notify open notebook tabs to refresh without sending any record contents.
+- Synthetic browser coverage checks mismatched passwords, offline protection, another tab, reload and unlock. Dates remain visible. This does not erase backups or other copies, upload photos or enable password recovery.

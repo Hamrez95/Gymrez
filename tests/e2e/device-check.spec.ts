@@ -109,3 +109,46 @@ test('sealed photos store neither file nor caption in clear and reopen offline',
   await expect(page.locator('.gym-photo')).toHaveCount(0);
   await expect(page.getByText('یادداشت آزمایشی خصوصی')).toHaveCount(0);
 });
+
+test('protecting an existing local photo preserves the original on mismatch and refreshes other tabs',async({page,context})=>{
+  const password=crypto.randomUUID();
+  const open=async(target:typeof page)=>{
+    await target.goto('/workout/?plan=three&day=0&preview=1');
+    await target.locator('#diary summary').first().click();
+  };
+  await open(page);
+  await page.getByText('ثبت عکس پیشرفت',{exact:true}).click();
+  await page.getByLabel('حفاظت از عکس و یادداشت').selectOption('plain');
+  await page.getByLabel('یادداشت عکس').fill('یادداشت مهاجرت آزمایشی');
+  await page.getByLabel('تصویر پیشرفت').setInputFiles('public/icon-192.png');
+  await page.getByRole('button',{name:'ذخیره در دفتر'}).click();
+  const picture=page.locator('.gym-photo');
+  await expect(picture).toBeVisible();
+  const peer=await context.newPage();
+  await open(peer);
+  await expect(peer.locator('.gym-photo')).toBeVisible();
+  await context.setOffline(true);
+  await page.getByText('رمزگذاری این عکس',{exact:true}).click();
+  await page.getByLabel('رمز عکس قبلی',{exact:true}).fill(password);
+  const confirm=page.getByLabel('تکرار رمز عکس قبلی');
+  await confirm.fill(crypto.randomUUID());
+  const submit=page.getByRole('button',{name:'رمزگذاری و جایگزینی'});
+  await submit.click();
+  await expect(page.getByText(/با تکرار آن یکسان باشد/)).toBeVisible();
+  await expect(picture).toBeVisible();
+  await confirm.fill(password);
+  await submit.click();
+  await expect(page.getByLabel('رمز باز کردن عکس')).toBeVisible();
+  await expect(peer.locator('.gym-photo')).toHaveCount(0);
+  await expect(peer.getByText('یادداشت مهاجرت آزمایشی')).toHaveCount(0);
+  await peer.close();
+  await context.setOffline(false);
+  await page.reload();
+  await page.locator('#diary summary').first().click();
+  await expect(page.locator('#diary article')).toHaveCount(1);
+  await expect(picture).toHaveCount(0);
+  await page.getByLabel('رمز باز کردن عکس').fill(password);
+  await page.getByRole('button',{name:'باز کردن عکس'}).click();
+  await expect(page.getByText('یادداشت مهاجرت آزمایشی')).toBeVisible();
+  await expect.poll(()=>picture.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBe(192);
+});
