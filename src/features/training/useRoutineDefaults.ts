@@ -21,7 +21,7 @@ export function useRoutineDefaults(slot:string,enabled:boolean){
   const [issue,setIssue]=useState('');
   const current=drafts[slot]??saved.data?.options??{indices:[],changes:{}};
   function edit(patch:Partial<Options>){
-    setDrafts(prev=>({...prev,[slot]:{...current,...patch,base:prev[slot]?.base??saved.data?.revision??0}}));
+    setDrafts(prev=>({...prev,[slot]:{...(prev[slot]??current),...patch,base:prev[slot]?.base??saved.data?.revision??0}}));
   }
   function discard(){
     setDrafts(prev=>{const next={...prev};delete next[slot];return next;});

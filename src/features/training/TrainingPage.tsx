@@ -140,7 +140,7 @@ export function TrainingPage({ profileId }: { profileId: string }) {
 
           </div>
           <div id="pulse-demo"><AnimatePresence mode="wait" initial={false}>
-            <motion.div className="pace-training-panel pace-inspector" key={exercise.label} initial={reduce ? false : { opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={reduce ? undefined : { opacity: 0 }} transition={{ duration: 0.16 }}>
+            <motion.div className="pace-training-panel pace-inspector" key={original?.label??exercise.label} initial={reduce ? false : { opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={reduce ? undefined : { opacity: 0 }} transition={{ duration: 0.16 }}>
               {!active && option && original && <div className="pulse-swap">
                 <small>حرکت جایگزین را پیش از شروع انتخاب کن.</small>
                 <Button disabled={locked} variant="secondary" onClick={()=>defaults.edit({indices:replaced?indices.filter(i=>i!==position):[...indices,position]})}>
