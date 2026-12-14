@@ -1,3 +1,4 @@
+import { useRoutinePreviews } from '../training/useRoutineDefaults';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useShellProfile } from '../../app/shellContext';
@@ -20,6 +21,7 @@ export function DashboardPreview() {
   const current = archive.data?.documents.find(p => p.id === archive.data.currentId);
   const plan=current?.training??starter.training;
   const featured=!current?.training;
+  const previews=useRoutinePreviews(featured);
   const history=workouts.data?.history??[];
   const active=workouts.data?.active;
   const day=nextDay(history,featured?starter.id:current!.id,plan.days.map(d=>d.title));
@@ -44,7 +46,7 @@ export function DashboardPreview() {
         <img src={runner} alt=""/>
         <small><Icon name="dumbbell"/> {active?'در حال اجرا':featured?'برنامهٔ آماده · ۵ هفته':'جلسهٔ بعدی'}</small>
         <h2>{selected.title.replace(/^[A-Z] · /,'')}</h2>
-        <p>{active?num(active.sets.length)+' از '+num(trainingTasks(selected).length)+' نوبت':num(selected.exercises.length)+' حرکت'+(featured?'  ·  ۹۰ دقیقه':'')}</p>
+        <p>{active?num(active.sets.length)+' از '+num(trainingTasks(selected).length)+' نوبت':num(selected.exercises.length)+' حرکت'+(previews?.[day]?' · '+num(previews[day].rounds)+' نوبت':featured?'  ·  ۹۰ دقیقه':'')}</p>
         <Link aria-label={active?'ادامهٔ تمرین':'شروع تمرین'} to={active||archive.isPending?'/workout':'/workout?day='+day+(featured?'&plan=three':'')}><span aria-hidden="true">▶</span>{active?'ادامهٔ تمرین':'شروع تمرین'}</Link>
       </div>
       <div className="pulse-week">
@@ -55,7 +57,7 @@ export function DashboardPreview() {
     </div>
     {current && !current.training && <Link className="pulse-pdf" to="/programs"><Icon name="download"/><span>فایل برنامهٔ فعلی</span><strong>{current.title}</strong></Link>}
     <div className="pulse-heading"><h2>{featured?'جلسه‌های هفته':current?.title}</h2><Link to="/programs">دیدن برنامه‌ها</Link></div>
-    <SessionDeck plan={plan} featured={featured}/>
+    <SessionDeck previews={previews} plan={plan} featured={featured}/>
     {!featured&&<Link className="pulse-extra" to="/workout?plan=three&preview=1&day=0">مشاهدهٔ برنامهٔ سه‌روزهٔ قدرت و عضله ←</Link>}
     <div className="pulse-links">
       <Link to="/workout#atlas"><Icon name="dumbbell"/>بانک حرکات</Link>

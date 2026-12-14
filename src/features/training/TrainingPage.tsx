@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { findArt } from './atlas';
-import {useRoutineDefaults} from './useRoutineDefaults';
+import {routineSlot, useRoutineDefaults} from './useRoutineDefaults';
 import { adjust, alternative, routineOrder, sessionDay } from './substitutions';
 import { starter } from './routine';
 import { Icon } from '../../shared/design/Icon';
@@ -44,7 +44,7 @@ export function TrainingPage({ profileId }: { profileId: string }) {
   const plan = current?.training;
   const day = plan?.days[requestedDay] ? requestedDay : 0;
   const source = plan?.days[day] ?? plan?.days[0];
-  const slot=JSON.stringify([userId??'guest',activeProfile?.householdId,profileId,starter.id,day]);
+  const slot=routineSlot(userId,activeProfile?.householdId,profileId,day);
   const defaults=useRoutineDefaults(slot,current===starter);
   const {indices,changes,order}=defaults.current;
   const locked=busy||defaults.writing||defaults.loading;

@@ -154,3 +154,6 @@ Manual measurement fields accept Persian, Arabic and Latin decimals and focus in
 
 ### Reordering the built-in routine
 Move exercises or entire supersets before starting. Order persists with optional per-profile device defaults. Substitutions and dose remain attached to original exercise IDs. Browser tests cover reload and resume. Imported documents and past snapshots stay unchanged.
+
+### Personalized day cards
+Home and Programs read saved starter options by account, household, profile and day. Edited days show actual rounds and the first exercise instead of a fixed duration. Direct links and active snapshots remain independent. Browser regression covers both decks and reopening the edited day.

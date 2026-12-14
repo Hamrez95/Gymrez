@@ -128,3 +128,25 @@ test('move an edited exercise, save the order and resume the reordered workout',
   await page.reload();
   await expect(page.locator('.pulse-now img')).toHaveAttribute('src',/assisted-pull-up\.svg/);
 });
+
+test('home and programs reflect the saved opening exercise and session count',async({page},info)=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+  const card=page.locator('.pulse-folder').first();
+  await card.click();
+  await page.locator('.gym-adjust summary').click();
+  await page.getByLabel('تعداد نوبت‌ها',{exact:true}).selectOption('2');
+  await page.getByRole('button',{name:'یک جایگاه پایین‌تر'}).click();
+  await page.getByRole('button',{name:'ذخیره برای دفعات بعد'}).click();
+  await expect(page.getByText(/تنظیمات ذخیره‌شدهٔ این روز فعال است/)).toBeVisible();
+  await page.goBack();
+  await expect(card).toContainText('شروع با بارفیکس کمکی دستگاه');
+  await expect(card).toContainText('۲۲ نوبت');
+  await expect(card).not.toContainText('۹۰ دقیقه');
+  await expect(page.locator('.pulse-folder').nth(1)).toContainText('۹۰ دقیقه');
+  await page.locator('.pulse-deck').first().screenshot({path:info.outputPath('custom-days.png')});
+  await page.getByRole('link',{name:'دیدن برنامه‌ها',exact:true}).click();
+  await expect(card).toContainText('شروع با بارفیکس کمکی دستگاه');
+  await card.click();
+  await expect(page.locator('#pulse-list li').first()).toContainText('بارفیکس کمکی دستگاه');
+});
