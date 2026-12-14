@@ -145,3 +145,6 @@ Notebook accepts Persian, Arabic and Latin decimals for direct totals or nutriti
 
 ### Measurement retries
 A duplicate write now requires matching metrics under the same household, profile and row ID. Keep divergent entries for explicit conflict resolution. Preserve read failure classification during verification. Synthetic browser tests cover matching and divergent responses across reload.
+
+### Resume across competing sessions
+Keep the queued active workout visible across remote refresh, offline restart and explicit resolution of another session. Apply remaining writes over the fetched server history in creation order. Synthetic IndexedDB tests cover conflicting starts and independent recovery.

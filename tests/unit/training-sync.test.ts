@@ -156,3 +156,42 @@ describe('private durable training outbox', () => {
     await expect(syncReadWorkouts(scope)).rejects.toThrow('Access revoked');
   });
 });
+
+it('keeps Resume on queued sets when a newer session starts elsewhere, even after reopening offline', async () => {
+  await downloadBaseline();
+  await syncStartWorkout(scope, 'local', day);
+  const local = await active();
+  await syncUpdateWorkout(scope, local, { sets: [{ task: 0, amount: 8 }] });
+  const peer = { ...local, id: 'peer', started: local.started + 60000 };
+  records.push(peer);
+  transport.start.mockRejectedValueOnce(new CloudError('Active session', 'conflict'));
+  online = true;
+  await drainQueue(scope);
+  expect((await active()).id).toBe(local.id);
+  syncDb.close(); await syncDb.open();
+  online = false;
+  expect((await active()).sets).toEqual([{ task: 0, amount: 8 }]);
+  expect((await pendingOperations(scope)).map(op => op.state)).toEqual(['conflict','pending']);
+  online = true;
+  await acceptServerVersion(scope, local.id);
+  online = false;
+  expect(await active()).toEqual(peer);
+  expect(await pendingOperations(scope)).toHaveLength(0);
+});
+
+it('preserves a different queued session when resolving a completed workout against a newer active server copy', async () => {
+  await downloadBaseline();
+  await syncStartWorkout(scope, 'first', day);
+  online = true; await drainQueue(scope); online = false;
+  const first = await active();
+  await syncUpdateWorkout(scope, first, { finished: Date.now() });
+  await syncStartWorkout(scope, 'second', day);
+  const second = await active();
+  records[0] = { ...first, revision: 2, started: second.started + 60000 };
+  transport.start.mockRejectedValueOnce(new CloudError('Active session', 'conflict'));
+  online = true; await drainQueue(scope);
+  await acceptServerVersion(scope, first.id);
+  online = false;
+  expect((await active()).id).toBe(second.id);
+  expect((await pendingOperations(scope)).map(op => op.entity)).toEqual([second.id]);
+});
