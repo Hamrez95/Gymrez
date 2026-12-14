@@ -99,3 +99,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-14 — reusable day defaults
 - Explicitly save or remove built-in swaps, rounds and rest for one day in IndexedDB. Scope by account, household, profile, template version and day. Reset keeps a revision marker so stale writes cannot silently restore removed settings.
 - These defaults are browser-local. The current session snapshot and imported documents stay independent. Synthetic browser coverage includes offline writes, two tabs, reload, profile isolation and reset. Cloud migration and physical watch checks remain open.
+
+## 2026-12-14 — optional offline routine images
+- Programs offers explicit preparation for the three built-in days, alternatives and atlas credits. Three concurrent requests at most, stop and retry, check the installed worker cache before counting each file. Recheck after shell upgrades or browser eviction. No personal files or API calls in the pack.
+- Production PWA test simulates a delayed HTTP 503 then retry, disconnects, and opens an assisted pull-up poster and player.
