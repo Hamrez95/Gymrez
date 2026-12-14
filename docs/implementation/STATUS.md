@@ -135,3 +135,7 @@ Use turquoise #40E0C0 on the original navy surfaces, dark teal on light surfaces
 ## 2026-12-14 — opt-in protection of older photos
 - The owner can replace one plain device photo and caption with an encrypted record. Decrypt and verify the bytes, caption and type before the revision-checked transaction. The old row stays untouched on verification failure. Notify open notebook tabs to refresh without sending any record contents.
 - Synthetic browser coverage checks mismatched passwords, offline protection, another tab, reload and unlock. Dates remain visible. This does not erase backups or other copies, upload photos or enable password recovery.
+
+## 2026-12-14 — installed navigation on slow connections
+- Known app routes use the installed public entry HTML first. Preserve the requested URL for routing and membership checks. Never store query-specific HTML. If evicted, try to restore only the clean base document. Unknown URLs pass through.
+- Built Chromium regression stalls the third-day document request, checks service worker response, evicts the shell, tests clean repair and reloads offline. Initial installation still needs a working network. Existing synthetic private sync and re-entry tests remain required.
