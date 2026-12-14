@@ -167,6 +167,7 @@ export function TrainingPage({ profileId }: { profileId: string }) {
         </div>
         {plan.guide.length > 0 && <details className="pace-training-panel"><summary>راهنمای اجرای برنامه</summary><ul>{plan.guide.map(step => <li key={step}>{step}</li>)}</ul></details>}
       </> : archive.isSuccess && workouts.isSuccess && <div className="pace-training-panel"><p>برنامه‌ای برای نمایش وجود ندارد.</p><Link to="/programs">رفتن به برنامه‌ها</Link></div>}
+    {!(active && !preview && params.get('watch')==='1') && <>
     <MovementAtlas key={profileId} />
     <LoadTools />
     <Notebook />
@@ -183,6 +184,7 @@ export function TrainingPage({ profileId }: { profileId: string }) {
         })}</ul>
       </details>)}
     </section>
+    </>}
   </section>;
 }
 
@@ -215,12 +217,27 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
   const tasks = trainingTasks(workout.day);
   const task = tasks[workout.sets.length];
   const previous = task ? previousPerformance([workout, ...history], task.exercise.label) : undefined;
+  const [params,setParams]=useSearchParams();
+  const compact=params.get('watch')==='1';
+  const {activeProfile,userId}=useShellProfile();
   const [now, setNow] = useState(() => Date.now());
   const reduce = useReducedMotion();
   const restUntil = workout.restUntil;
+  useEffect(()=>{
+    if(compact)window.scrollTo(0,0);
+  },[compact,workout.sets.length]);
+  useEffect(()=>{
+    const refresh=()=>setNow(Date.now());
+    window.addEventListener('pageshow',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{
+      window.removeEventListener('pageshow',refresh);
+      document.removeEventListener('visibilitychange',refresh);
+    };
+  },[]);
   const rest = workout.restPaused ?? (restUntil ? Math.max(0, Math.ceil((restUntil - now) / 1000)) : 0);
   useEffect(() => {
-    if (!restUntil || restUntil <= Date.now()) return;
+    if (!restUntil) return;
     const id = window.setInterval(() => {
       const current = Date.now();
       setNow(current);
@@ -236,7 +253,7 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!task) return;
+    if (!task || busy || rest>0) return;
     const data = new FormData(event.currentTarget);
     const amount = Number(data.get('amount'));
     const weight = data.get('weight');
@@ -248,9 +265,11 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
     void commit(() => updateWorkout(workout, { sets: [...workout.sets, logged], restUntil: nextRest, restPaused: undefined, restDuration: task.exercise.rest }));
   }
 
-  return <div className="pace-training-grid pulse-live">
+  return <div className="pace-training-grid pulse-live" data-watch={compact}>
+    {compact && <div className="gym-watch-id"><bdi>{activeProfile?.displayName}</bdi> · {userId?'خصوصی':'محلی'}</div>}
     <div className="pace-training-panel">
       <h2><Icon name="dumbbell"/> {workout.day.title}</h2>
+      {!compact && <Button variant="secondary" onClick={()=>setParams(prev=>{prev.set('watch','1');return prev;},{replace:true})}>نمای ساعت</Button>}
       {savedAction > 0 && <motion.p key={savedAction} className="pace-save-confirmation" role="status" initial={reduce ? false : { opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }}><span aria-hidden="true">✓</span> تغییرات ذخیره شد</motion.p>}
       <p>{number(workout.sets.length)} از {number(tasks.length)} ست و نوبت ثبت شده</p>
       <SegmentProgress label="پیشرفت جلسه" value={workout.sets.length} max={tasks.length} />
@@ -266,7 +285,8 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
           <Button variant="quiet" disabled={busy} onClick={() => setRest({ restUntil: undefined, restPaused: undefined })}>رد کردن استراحت</Button>
         </div>
       </div>}
-      {task && <form className="pace-log-form" key={[workout.sets.length, previous?.amount, previous?.weight].join(':')} onSubmit={save}>
+      {compact && !task && <p>همهٔ ست‌ها ثبت شدند. برای پایان جلسه از نمای ساعت خارج شو.</p>}
+      {task && <form hidden={compact&&rest>0} className="pace-log-form" key={[workout.sets.length, previous?.amount, previous?.weight].join(':')} onSubmit={save}>
 
         {previous && <p className="pace-previous-set">آخرین عملکرد ثبت‌شده: {number(previous.amount)} {task.exercise.unit === 'seconds' ? 'ثانیه' : 'تکرار'}{previous.weight !== undefined && <> × {number(previous.weight)} کیلوگرم</>}</p>}
         <Counter label={task.exercise.unit==='seconds'?'زمان (ثانیه)':'تکرار'} name="amount" value={previous?.amount} />
@@ -276,10 +296,11 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
         </>}
         <Button type="submit" disabled={rest > 0} loading={busy}>ثبت ست</Button>
       </form>}
-      {workout.sets.length ? <Button variant={task ? 'secondary' : 'primary'} disabled={busy} onClick={() => void commit(() => updateWorkout(workout, { finished: Date.now(), restUntil: undefined, restPaused: undefined }))}>پایان و ذخیرهٔ جلسه</Button>
-        : <Button variant="quiet" disabled={busy} onClick={() => void commit(() => cancelEmptyWorkout(workout))}>لغو جلسه</Button>}
+      {compact && <Button variant="secondary" onClick={()=>setParams(prev=>{prev.delete('watch');return prev;},{replace:true})}>خروج از نمای ساعت</Button>}
+      {!compact && (workout.sets.length ? <Button variant={task ? 'secondary' : 'primary'} disabled={busy} onClick={() => void commit(() => updateWorkout(workout, { finished: Date.now(), restUntil: undefined, restPaused: undefined }))}>پایان و ذخیرهٔ جلسه</Button>
+        : <Button variant="quiet" disabled={busy} onClick={() => void commit(() => cancelEmptyWorkout(workout))}>لغو جلسه</Button>)}
     </div>
-    {task && <motion.div key={task.exercise.label} className="pace-training-panel" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .18 }}><ExerciseDetails exercise={task.exercise} /></motion.div>}
+    {!compact && task && <motion.div key={task.exercise.label} className="pace-training-panel" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .18 }}><ExerciseDetails exercise={task.exercise} /></motion.div>}
   </div>;
 }
 

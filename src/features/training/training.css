@@ -146,3 +146,22 @@
 .gym-defaults:not(:empty) {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;background:var(--pace-surface-raised);border-radius:1rem;padding:.8rem;margin-block:.6rem}
 .gym-defaults small {flex:1 1 16rem;line-height:1.9}
 .gym-defaults button {min-height:44px;height:auto;white-space:normal}
+
+/* Keep the sync queue and errors reachable below the wrist controls. */
+.pace-app-shell:has(.pulse-live[data-watch=true]) {display:flex;flex-direction:column;padding:0;min-width:0}
+.pace-app-shell:has(.pulse-live[data-watch=true]) :is(.pace-app-header,.pace-mobile-nav,.pace-desktop-nav,.pace-training-hero,.pace-guest-banner) {display:none}
+.pace-app-shell:has(.pulse-live[data-watch=true]) .pace-page-content {order:-1;width:100%;margin:0;padding:0;min-width:0}
+.pace-training:has(.pulse-live[data-watch=true]) {padding:0;gap:0}
+.pulse-live[data-watch=true] {display:block;width:min(100%,23rem);margin:auto;text-align:center;padding:1rem .7rem;overflow-wrap:anywhere}
+.pulse-live[data-watch=true] .pace-training-panel {padding:0;box-shadow:none;background:transparent;border:0;display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+.pulse-live[data-watch=true] :is(h2,.pulse-mini,.pace-previous-set,.pace-log-form[hidden],.pace-segments) {display:none}
+.pulse-live[data-watch=true] .pulse-now {display:grid;gap:.2rem;padding:.4rem;justify-content:center}
+.pulse-live[data-watch=true] :is(p,.gym-watch-id) {margin:0;font-size:.8rem}
+.pulse-live[data-watch=true] :is(.pace-train-actions,.pace-log-form,.pace-rest-panel) {grid-template-columns:minmax(0,1fr);min-width:0;padding:.2rem}
+.pulse-live[data-watch=true] .pace-train-actions {display:grid}
+.pulse-live[data-watch=true] .pace-button {height:auto;min-height:44px;width:100%;padding:.4rem;white-space:normal}
+.pulse-live[data-watch=true] .pulse-counter input {padding:0;font-size:1rem}
+.pulse-live[data-watch=true] .pace-rest-panel strong {color:var(--pace-accent)}
+@media (shape:round) {
+  .pulse-live[data-watch=true] {padding:18vh 12vw}
+}

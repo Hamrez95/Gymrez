@@ -12,7 +12,7 @@ const userId = '33333333-3333-4333-8333-333333333333';
 const day = { title: 'جلسهٔ آزمایشی', warmup: '', exercises: [{ name: 'پرس آزمایشی', label: 'Synthetic press', sets: 2, target: '8–12', rest: 0, muscles: ['chest'], assists: [] }] };
 type Row = { id: string; profile_id: string; plan_snapshot: Workout; revision: number; status: string };
 
-async function installDevice(context: BrowserContext, records: Map<string, Row>, readings: Record<string, unknown>[]) {
+async function installDevice(context: BrowserContext, records: Map<string, Row>, readings: Record<string, unknown>[], routineDay=day) {
   let disconnected = false;
   const expiry = Math.floor(Date.now() / 1000) + 86400;
   const token = ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ sub: userId, exp: expiry, role: 'authenticated' })).toString('base64url'), 'synthetic-signature'].join('.');
@@ -33,7 +33,7 @@ async function installDevice(context: BrowserContext, records: Map<string, Row>,
       await json(request.headers().accept?.includes('vnd.pgrst.object') ? profile : [profile]); return;
     }
     if (path.endsWith('/programs')) {
-      await json([{ archive_checksum: 'synthetic-program', status: 'active', archive_metadata: { title: 'برنامهٔ آزمایشی', filename: 'synthetic.pdf', training: { weeks: 4, guide: [], days: [day] } } }]); return;
+      await json([{ archive_checksum: 'synthetic-program', status: 'active', archive_metadata: { title: 'برنامهٔ آزمایشی', filename: 'synthetic.pdf', training: { weeks: 4, guide: [], days: [routineDay] } } }]); return;
     }
     if (path.endsWith('/body_measurements')) {
       if (request.method() === 'POST') {
@@ -290,4 +290,51 @@ test('profile resumes the right guest session and links to the diary',async({pag
   await page.locator('a[href$="/profile"]:visible').first().click();
   await profile.getByRole('link',{name:'دفتر تغذیه و عکس'}).click();
   await expect(page.locator('#diary[open]')).toBeVisible();
+});
+
+test('watch browser logs a set offline and restores paused rest across devices',async({browser,page,context},info)=>{
+  test.skip(info.project.name!=='pwa-offline','Requires two production clients');
+  test.setTimeout(75000);
+  const records=new Map<string,Row>();
+  const routine={...day,exercises:[{...day.exercises[0],rest:120}]};
+  await installDevice(context,records,[],routine);
+  const wrist=await browser.newContext({baseURL:info.project.use.baseURL,viewport:{width:240,height:240},hasTouch:true});
+  const watch=await wrist.newPage();
+  const disconnect=await installDevice(wrist,records,[],routine);
+  try{
+    for(const device of [page,watch]){
+      await device.goto('/');
+      await device.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+      await device.getByRole('link',{name:/^(شروع تمرین|ادامهٔ تمرین)$/}).click();
+      if(device===page){
+        await page.getByRole('button',{name:'شروع تمرین',exact:true}).click();
+        await expect.poll(()=>records.size).toBe(1);
+      }
+    }
+    await watch.getByRole('button',{name:'نمای ساعت',exact:true}).tap();
+    await expect(watch.locator('[data-watch=true]')).toBeVisible();
+    await disconnect(watch,true);
+    await watch.getByRole('spinbutton',{name:'تکرار',exact:true}).fill('8');
+    await watch.getByRole('button',{name:'ثبت ست',exact:true}).tap();
+    await expect(watch.getByRole('timer')).toBeVisible();
+    await watch.getByRole('button',{name:'مکث تایمر'}).tap();
+    await expect(watch.getByRole('button',{name:'ادامهٔ تایمر'})).toBeVisible();
+    expect([...records.values()][0].plan_snapshot.sets).toHaveLength(0);
+    await watch.reload();
+    await expect(watch.locator('[data-watch=true]')).toBeVisible();
+    await expect(watch.getByRole('button',{name:'ادامهٔ تایمر'})).toBeVisible();
+    expect(await watch.locator('[data-watch=true]').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    await watch.locator('[data-watch=true]').screenshot({path:info.outputPath('watch-paused.png')});
+    await disconnect(watch,false);
+    await expect.poll(()=>[...records.values()][0].plan_snapshot.restPaused,{timeout:20000}).toBeGreaterThan(0);
+    await page.reload();
+    await expect(page.getByRole('button',{name:'ادامهٔ تایمر'})).toBeVisible();
+    await expect(page.getByText('۱ از ۲ ست و نوبت ثبت شده',{exact:true})).toBeVisible();
+    await watch.getByRole('button',{name:'ادامهٔ تایمر'}).tap();
+    await expect(watch.getByRole('button',{name:'مکث تایمر'})).toBeVisible();
+    await watch.getByRole('button',{name:'رد کردن استراحت'}).tap();
+    await expect(watch.getByRole('timer')).toHaveCount(0);
+    await watch.getByRole('button',{name:'خروج از نمای ساعت'}).tap();
+    await expect(watch.getByRole('button',{name:'پایان و ذخیرهٔ جلسه'})).toBeVisible();
+  }finally{await wrist.close();}
 });
