@@ -13,6 +13,7 @@ test('photo stays offline and isolated',async ({page})=>{
   await page.context().setOffline(true);
   await expect.poll(()=>page.evaluate(()=>navigator.onLine)).toBe(false);
   await page.getByText('ثبت عکس پیشرفت').click();
+  await page.getByLabel('حفاظت از عکس و یادداشت').selectOption('plain');
   await page.getByLabel('یادداشت عکس').fill('تست تصویر مصنوعی');
   const upload=page.getByLabel('تصویر پیشرفت');
   await upload.setInputFiles({name:'broken.png',mimeType:'image/png',buffer:Buffer.from('invalid')});
@@ -39,6 +40,7 @@ test('photo stays offline and isolated',async ({page})=>{
   const previous='2020-04-03';
   await day.fill(previous);
   await page.getByText('ثبت عکس پیشرفت',{exact:true}).click();
+  await page.getByLabel('حفاظت از عکس و یادداشت').selectOption('plain');
   await page.getByLabel('یادداشت عکس').fill('تصویر قدیمی');
   await page.getByLabel('تصویر پیشرفت').setInputFiles('public/icon-512.png');
   await page.getByRole('button',{name:'ذخیره در دفتر'}).click();
@@ -62,4 +64,48 @@ test('photo stays offline and isolated',async ({page})=>{
   await expect(page.getByText(/مجموع روز/)).toBeVisible();
   await expect(img).toHaveCount(0);
   expect(writes).toEqual([]);
+});
+
+test('sealed photos store neither file nor caption in clear and reopen offline',async({page,context})=>{
+  const password=crypto.randomUUID();
+  await page.goto('/workout/?plan=three&day=0&preview=1');
+  const diary=page.locator('#diary summary').first();
+  await diary.click();
+  await page.getByText('ثبت عکس پیشرفت',{exact:true}).click();
+  await page.getByLabel('تصویر پیشرفت').setInputFiles('public/icon-192.png');
+  await page.getByLabel('یادداشت عکس').fill('یادداشت آزمایشی خصوصی');
+  await page.getByLabel(/رمز عکس جدید/).fill(password);
+  await page.getByLabel('تکرار رمز عکس').fill(password);
+  await context.setOffline(true);
+  await page.getByRole('button',{name:'ذخیره در دفتر'}).click();
+  const unlock=page.getByRole('button',{name:'باز کردن عکس'});
+  await expect(unlock).toBeVisible();
+  expect(await page.evaluate(()=>new Promise<boolean>((resolve,reject)=>{
+    const db=indexedDB.open('gymrez-device-notebook');
+    db.onsuccess=()=>{
+      const rows=db.result.transaction('entries').objectStore('entries').getAll();
+      rows.onsuccess=()=>{
+        const row=rows.result[0];
+        resolve(rows.result.length===1 && !row.image && row.title==='عکس رمزگذاری‌شده' && row.sealed.cipher instanceof ArrayBuffer && !row.password);
+        db.result.close();
+      };
+      rows.onerror=()=>reject(rows.error);
+    };
+  }))).toBe(true);
+  await context.setOffline(false);
+  await page.reload();
+  await diary.click();
+  await context.setOffline(true);
+  const field=page.getByLabel('رمز باز کردن عکس');
+  await field.fill(crypto.randomUUID());
+  await unlock.click();
+  await expect(page.getByText(/رمز درست نیست/)).toBeVisible();
+  await expect(page.locator('.gym-photo')).toHaveCount(0);
+  await field.fill(password);
+  await unlock.click();
+  await expect(page.getByText('یادداشت آزمایشی خصوصی')).toBeVisible();
+  await expect(page.locator('.gym-photo')).toBeVisible();
+  await page.getByText('قفل کردن عکس').click();
+  await expect(page.locator('.gym-photo')).toHaveCount(0);
+  await expect(page.getByText('یادداشت آزمایشی خصوصی')).toHaveCount(0);
 });

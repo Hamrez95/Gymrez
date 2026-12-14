@@ -1,3 +1,4 @@
+import {openPhoto,sealPhoto,type SealedPhoto} from './photoVault';
 import Dexie, {type EntityTable} from 'dexie';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
@@ -5,7 +6,7 @@ import {useShellProfile} from '../../app/shellContext';
 import {faNumber} from './trainingModel';
 import foods from './foods.json';
 
-type Entry = {id:string; revision?:number; scope:string; day:string; title:string; image?:File; icon?:string; nutrients?:number[]};
+type Entry = {id:string; revision?:number; scope:string; day:string; title:string; image?:File; sealed?:SealedPhoto; icon?:string; nutrients?:number[]};
 const db = new Dexie('gymrez-device-notebook') as Dexie & {entries:EntityTable<Entry,'id'>};
 db.version(1).stores({entries:'id,[scope+day]'});
 const fields=['کالری','پروتئین (گرم)','کربوهیدرات (گرم)','چربی (گرم)'];
@@ -19,6 +20,62 @@ function Picture({file}:{file:File}){
     return ()=>URL.revokeObjectURL(source);
   },[file]);
   return <img className="gym-photo" ref={image} alt="عکس پیشرفت"/>;
+}
+function LockedPicture({row}:{row:Entry}){
+  const [visible,setVisible]=useState<{title:string;file:File}>();
+  const [busy,setBusy]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const request=useRef(0);
+  useEffect(()=>{
+    function lock(){
+      request.current++;
+      setVisible(undefined);
+      setBusy(false);
+    }
+    function hide(){if(document.hidden)lock();}
+    document.addEventListener('visibilitychange',hide);
+    window.addEventListener('pagehide',lock);
+    return ()=>{
+      request.current++;
+      document.removeEventListener('visibilitychange',hide);
+      window.removeEventListener('pagehide',lock);
+    };
+  },[]);
+  async function unlock(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!row.sealed||busy)return;
+    const token=++request.current;
+    const password=String(new FormData(event.currentTarget).get('pass'));
+    event.currentTarget.reset();
+    setBusy(true);
+    setFailed(false);
+    try{
+      const data=await openPhoto(row,row.sealed,password);
+      if(token===request.current&&!document.hidden)setVisible(data);
+    }catch{if(token===request.current)setFailed(true);}
+    finally{if(token===request.current)setBusy(false);}
+  }
+  return visible?<div><strong>{visible.title}</strong><Picture file={visible.file}/>
+    <button type="button" onClick={()=>setVisible(undefined)}>قفل کردن عکس</button></div>:
+    <form className="pace-log-form" onSubmit={unlock}>
+      <input type="password" name="pass" autoComplete="off" aria-label="رمز باز کردن عکس" required/>
+      <button disabled={busy}>باز کردن عکس</button>
+      {failed&&<p role="alert">رمز درست نیست یا فایل آسیب دیده است.</p>}
+    </form>;
+}
+function PhotoInput(){
+  const [protect,setProtect]=useState(true);
+  return <>
+    <input aria-label="تصویر پیشرفت" type="file" name="image" required accept="image/jpeg,image/png,image/webp"/>
+    <label>حفاظت از عکس و یادداشت<select name="protection" value={protect?'locked':'plain'} onChange={event=>setProtect(event.target.value==='locked')}>
+      <option value="locked">رمزگذاری عکس جدید</option>
+      <option value="plain">ذخیره بدون رمز</option>
+    </select></label>
+    {protect?<><p>رمز را نگه دار. بازیابی آن ممکن نیست. تاریخ ثبت قابل مشاهده می‌ماند. عکس‌های قبلی تغییر نمی‌کنند.</p>
+      <label>رمز عکس جدید (حداقل ۱۲ نویسه)<input name="password" type="password" autoComplete="new-password" minLength={12} required/></label>
+      <label>تکرار رمز عکس<input name="confirm" type="password" autoComplete="new-password" required/></label></>:
+      <p>عکس و یادداشت بدون رمز در این مرورگر قابل مشاهده خواهند بود.</p>}
+  </>;
 }
 export function Notebook(){
   const {activeProfile,userId}=useShellProfile();
@@ -41,21 +98,21 @@ function PhotoCompare({scope,day,current,days}:{scope:string;day:string;current:
   const [second,setSecond]=useState('');
   const earlier=useQuery({
     queryKey:['device-notebook',scope,previous,'photos'],
-    queryFn:async()=>(await db.entries.where('[scope+day]').equals([scope,previous]).toArray()).filter(row=>row.image),
+    queryFn:async()=>(await db.entries.where('[scope+day]').equals([scope,previous]).toArray()).filter(row=>row.image||row.sealed),
     enabled:Boolean(previous && previous<day),
     gcTime:0,
   });
-  const photos=current.filter(row=>row.image);
+  const photos=current.filter(row=>row.image||row.sealed);
   if(!photos.length)return null;
   function column(date:string,items:Entry[],selected:string,choose:(key:string)=>void){
     const row=items.find(r=>r.id===selected)??items[0];
-    if(!row?.image)return <p>در این تاریخ عکسی ثبت نشده.</p>;
+    if(!row?.image&&!row?.sealed)return <p>در این تاریخ عکسی ثبت نشده.</p>;
     return <figure>
       <figcaption><bdi>{date}</bdi></figcaption>
       {items.length>1&&<select aria-label={'انتخاب عکس '+date} value={row.id} onChange={e=>choose(e.target.value)}>
         {items.map((entry,i)=><option key={entry.id} value={entry.id}>{i+1} · {entry.title}</option>)}
       </select>}
-      <Picture key={row.id} file={row.image}/>
+      {row.image?<Picture key={row.id} file={row.image}/>:<LockedPicture key={row.id} row={row}/>}
       <small>{row.title}</small>
     </figure>;
   }
@@ -70,6 +127,7 @@ function PhotoCompare({scope,day,current,days}:{scope:string;day:string;current:
 function DeviceLog({scope}:{scope:string}){
   const [day,setDay]=useState(()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date()));
   const [open,setOpen]=useState(false);
+  const [preparing,setPreparing]=useState(false);
   const [photo,setPhoto]=useState(false);
   const [icon,setIcon]=useState('');
   const [issue,setIssue]=useState('');
@@ -102,18 +160,6 @@ function DeviceLog({scope}:{scope:string}){
       }
     });
     else {
-      if(value.image){
-        const url=URL.createObjectURL(value.image);
-        try {
-          const preview=new Image();
-          preview.src=url;
-          await preview.decode();
-        } catch {
-          throw new PhotoDecodeError();
-        } finally {
-          URL.revokeObjectURL(url);
-        }
-      }
       await db.entries.add(value);
     }
   },onSuccess:()=>client.invalidateQueries({queryKey:['device-notebook',scope]})});
@@ -140,13 +186,34 @@ function DeviceLog({scope}:{scope:string}){
     }
     setIssue('');
     try {
+      setPreparing(true);
+      if(item.image){
+        const url=URL.createObjectURL(item.image);
+        try {
+          const preview=new Image();
+          preview.src=url;
+          await preview.decode();
+        } catch {
+          throw new PhotoDecodeError();
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      if(item.image && data.get('protection')==='locked'){
+        const password=String(data.get('password'));
+        if(password.length<12 || password!==data.get('confirm'))return setIssue('رمز باید حداقل ۱۲ نویسه باشد و با تکرار آن یکسان باشد.');
+        item.sealed=await sealPhoto(item,item.image,title,password);
+        delete item.image;
+        item.title='عکس رمزگذاری‌شده';
+      }
       await change.mutateAsync(editing?{before:editing,after:item}:item);
       form.reset();
+      if(photo)setPhoto(false);
       leaveEditor();
     } catch(error) {
       if(error instanceof StaleEntry)return;
       setIssue(error instanceof PhotoDecodeError?'عکس باز نشد. یک تصویر سالم انتخاب کن.':'ذخیره انجام نشد. فضای مرورگر را بررسی کن.');
-    }
+    }finally{setPreparing(false);}
   }
   const entries=rows.data??[];
   return <details onToggle={event=>setOpen(event.currentTarget.open)} id="diary" className="pace-training-panel atlas">
@@ -154,11 +221,11 @@ function DeviceLog({scope}:{scope:string}){
     {open && <>
     <p>فقط در همین مرورگر و پروفایل ذخیره می‌شود. در حالت مهمان هرکس به این مرورگر دسترسی دارد می‌تواند پروفایل را باز کند. پاک کردن داده‌های مرورگر، دفتر را پاک می‌کند.</p>
     <div className="atlas-fields">
-      <input aria-label="تاریخ دفتر" type="date" disabled={change.isPending||!!editing} value={day} onChange={e=>setDay(e.target.value)}/>
-      <button type="button" disabled={change.isPending||!!editing} onClick={()=>{setPhoto(!photo);setIssue('');setIcon('');}}>{photo?'ثبت خوراک':'ثبت عکس پیشرفت'}</button>
+      <input aria-label="تاریخ دفتر" type="date" disabled={preparing||change.isPending||!!editing} value={day} onChange={e=>setDay(e.target.value)}/>
+      <button type="button" disabled={preparing||change.isPending||!!editing} onClick={()=>{setPhoto(!photo);setIssue('');setIcon('');}}>{photo?'ثبت خوراک':'ثبت عکس پیشرفت'}</button>
     </div>
     <div className="atlas-fields">
-      <RecordedDays days={dates.data??[]} label="روزهای ثبت‌شده" value={day} onSelect={setDay} disabled={change.isPending||!!editing}/>
+      <RecordedDays days={dates.data??[]} label="روزهای ثبت‌شده" value={day} onSelect={setDay} disabled={preparing||change.isPending||!!editing}/>
       {dates.isError&&<button type="button" onClick={()=>void dates.refetch()}>تلاش دوباره برای خواندن روزها</button>}
     </div>
     {rows.isSuccess&&<section aria-label="خلاصهٔ تغذیه" aria-live="polite">
@@ -170,15 +237,15 @@ function DeviceLog({scope}:{scope:string}){
     <form ref={formRef} key={editing?.id??String(photo)+day} className="pace-log-form" onSubmit={submit}>
       {editing&&<strong>ویرایش وعده · {editing.title}</strong>}
       <label>{photo?'یادداشت عکس':'نام غذا و مقدار مصرف'}<input name="title" defaultValue={editing?.title} required maxLength={180}/></label>
-      {photo?<input aria-label="تصویر پیشرفت" type="file" name="image" required accept="image/jpeg,image/png,image/webp"/>:<>
+      {photo?<PhotoInput/>:<>
         <label>تصویر اختیاری غذا · جست‌وجوی انگلیسی<input list="food-options" value={icon} onChange={e=>setIcon(e.target.value)}/></label>
         <datalist id="food-options">{foods.map(id=><option key={id} value={id}/>)}</datalist>
         {foods.includes(icon)&&<img width="80" alt={icon} src={import.meta.env.BASE_URL+'illustrations/food/'+icon+'.webp'}/>}
         <p>مقادیر کل سهم مصرفی را وارد کن. انتخاب عکس ارزش غذایی را تعیین نمی‌کند.</p>
         <div className="gym-nutrients">{fields.map((name,i)=><label key={name}>{name}<input defaultValue={editing?.nutrients?.[i]} required type="number" step="0.1" min="0" max="100000" inputMode="decimal" name={name}/></label>)}</div>
       </>}
-      <button disabled={change.isPending||!day||change.error instanceof StaleEntry}>{editing?'ذخیرهٔ تغییرات وعده':'ذخیره در دفتر'}</button>
-      {editing&&<button type="button" disabled={change.isPending} onClick={leaveEditor}>لغو ویرایش</button>}
+      <button disabled={preparing||change.isPending||!day||change.error instanceof StaleEntry}>{editing?'ذخیرهٔ تغییرات وعده':'ذخیره در دفتر'}</button>
+      {editing&&<button type="button" disabled={preparing||change.isPending} onClick={leaveEditor}>لغو ویرایش</button>}
     </form>
     {change.error instanceof StaleEntry?<div role="alert">این مورد در پنجرهٔ دیگری تغییر کرده یا حذف شده است.
       <button type="button" onClick={()=>{leaveEditor();void rows.refetch();}}>خواندن نسخهٔ جدید</button>
@@ -187,9 +254,10 @@ function DeviceLog({scope}:{scope:string}){
     {entries.map(row=><article key={row.id} className="pace-training-panel">
       <strong>{row.title}</strong>
       {row.image&&<Picture file={row.image}/>}
+      {row.sealed&&<LockedPicture row={row}/>}
       {row.icon&&foods.includes(row.icon)&&<img width="72" alt={row.icon} src={import.meta.env.BASE_URL+'illustrations/food/'+row.icon+'.webp'}/>}
       {row.nutrients&&<small>{row.nutrients.map((n,i)=>fields[i]+' '+faNumber.format(n)).join(' · ')}</small>}
-      {row.nutrients&&<button type="button" disabled={change.isPending||!!editing} onClick={()=>{
+      {row.nutrients&&<button type="button" disabled={preparing||change.isPending||!!editing} onClick={()=>{
         const draft=formRef.current;
         if(draft && Array.from(draft.querySelectorAll('input')).some(input=>input.value) && !window.confirm('ورودی ذخیره‌نشده کنار گذاشته شود؟'))return;
         change.reset();
@@ -198,7 +266,7 @@ function DeviceLog({scope}:{scope:string}){
         setIcon(row.icon??'');
         setEditing(row);
       }}>ویرایش وعده</button>}
-      <button type="button" disabled={change.isPending||!!editing} onClick={()=>{if(window.confirm('این مورد از دفتر حذف شود؟'))change.mutate({before:row})}}>حذف از دفتر</button>
+      <button type="button" disabled={preparing||change.isPending||!!editing} onClick={()=>{if(window.confirm('این مورد از دفتر حذف شود؟'))change.mutate({before:row})}}>حذف از دفتر</button>
     </article>)}
     <small>Based on GymMane by InlitX · <a href={import.meta.env.BASE_URL+'illustrations/NOTICE.txt'}>منابع و مجوز تصاویر</a></small>
     </>}
