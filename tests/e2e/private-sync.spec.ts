@@ -234,3 +234,33 @@ test('only verified public food and medal art survives a disconnect',async({page
   expect(await read(food)).toBe(bytes);
   expect(await read(medal)).toBe(badge);
 });
+
+test('prepare routine art, retry a failed frame and replay offline',async({page,context},info)=>{
+  test.skip(info.project.name!=='pwa-offline','Requires the built service worker');
+  test.setTimeout(60000);
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+  await page.evaluate(async()=>{
+    await navigator.serviceWorker.ready;
+    if(!navigator.serviceWorker.controller) await new Promise<void>(resolve=>navigator.serviceWorker.addEventListener('controllerchange',()=>resolve(),{once:true}));
+  });
+  await page.getByRole('link',{name:'دیدن برنامه‌ها'}).click();
+  let requests=0;
+  await context.route('**/atlas/assisted-pull-up.txt',async route=>{
+    requests++;
+    await new Promise(resolve=>setTimeout(resolve,450));
+    if(requests===1)return route.fulfill({status:503,body:'retry'});
+    return route.continue();
+  });
+  await page.getByRole('button',{name:'دریافت تصاویر آفلاین'}).click();
+  await page.getByRole('button',{name:'دریافت باقی‌مانده'}).click({timeout:25000});
+  await expect(page.getByText('تصاویر هر سه جلسه آماده‌اند.')).toBeVisible({timeout:15000});
+  expect(requests).toBe(2);
+  await page.locator('.gym-media-pack').screenshot({path:info.outputPath('offline-pack.png')});
+  await context.unroute('**/atlas/assisted-pull-up.txt');
+  await context.setOffline(true);
+  await page.locator('.pulse-folder').first().click();
+  await page.locator('#pulse-list li button').nth(1).click();
+  await expect(page.locator('#pulse-demo svg[aria-label="assisted pull up"]')).toBeVisible();
+  expect(await page.locator('#pulse-list img').nth(1).evaluate(async(img:HTMLImageElement)=>{await img.decode();return img.naturalWidth;})).toBeGreaterThan(0);
+});

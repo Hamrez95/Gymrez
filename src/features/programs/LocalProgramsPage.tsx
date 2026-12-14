@@ -1,3 +1,4 @@
+import {RoutineMedia} from './RoutineMedia';
 import { SessionDeck } from '../training/SessionDeck';
 import { starter } from '../training/routine';
 import { useRef, useState, type ChangeEvent } from 'react';
@@ -80,6 +81,7 @@ export function LocalProgramsPage({ profileId, profileName }: { profileId: strin
     <h1 id="title">برنامه‌های <bdi>{profileName}</bdi></h1>
     <div className="pulse-heading"><h2>قدرت و عضله · ۵ هفته</h2><small>۳ روز در هفته</small></div>
     <SessionDeck featured plan={starter.training}/>
+    <RoutineMedia />
     <h2>بایگانی شخصی</h2>
     <p>{userId ? 'برنامه‌ها و فایل‌ها در فضای خصوصی مشترک ذخیره می‌شوند.' : 'این برنامه‌ها فقط در همین مرورگر ذخیره می‌شوند.'}</p>
     <input type="file" accept=".json,application/json" ref={picker} onChange={addArchive} hidden aria-label="فایل بایگانی Gymrez" />
