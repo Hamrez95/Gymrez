@@ -1,3 +1,4 @@
+import { useRoutinePreviews } from '../training/useRoutineDefaults';
 import {RoutineMedia} from './RoutineMedia';
 import { SessionDeck } from '../training/SessionDeck';
 import { starter } from '../training/routine';
@@ -12,6 +13,7 @@ import './localPrograms.css';
 const sourceDateFormat = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeZone: 'UTC' });
 
 export function LocalProgramsPage({ profileId, profileName }: { profileId: string; profileName: string }) {
+  const previews=useRoutinePreviews(true);
   const { userId } = useAuth();
   const picker = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
@@ -80,7 +82,7 @@ export function LocalProgramsPage({ profileId, profileName }: { profileId: strin
   return <section className="foundation-content" aria-labelledby="title">
     <h1 id="title">برنامه‌های <bdi>{profileName}</bdi></h1>
     <div className="pulse-heading"><h2>قدرت و عضله · ۵ هفته</h2><small>۳ روز در هفته</small></div>
-    <SessionDeck featured plan={starter.training}/>
+    <SessionDeck previews={previews} featured plan={starter.training}/>
     <RoutineMedia />
     <h2>بایگانی شخصی</h2>
     <p>{userId ? 'برنامه‌ها و فایل‌ها در فضای خصوصی مشترک ذخیره می‌شوند.' : 'این برنامه‌ها فقط در همین مرورگر ذخیره می‌شوند.'}</p>

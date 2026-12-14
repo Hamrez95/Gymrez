@@ -1,3 +1,5 @@
+import {starter} from './routine';
+import {useShellProfile} from '../../app/shellContext';
 import Dexie, {type EntityTable} from 'dexie';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {useState} from 'react';
@@ -39,6 +41,7 @@ export function useRoutineDefaults(slot:string,enabled:boolean){
         await db.days.put(record);
       });
       client.setQueryData(key,record);
+      void client.invalidateQueries({queryKey:['routine-previews']});
       discard();
     }catch(error){
       setIssue(error instanceof Conflict?'این روز در پنجرهٔ دیگری تغییر کرده است.':'ذخیره انجام نشد. فضای مرورگر را بررسی کن.');
@@ -47,4 +50,32 @@ export function useRoutineDefaults(slot:string,enabled:boolean){
   return {current,edit,save,writing,discard,dirty:Boolean(drafts[slot]),hasSaved:Boolean(saved.data?.options),
     ready:!!saved.data,loading:enabled&&saved.isPending,issue:saved.isError?'خواندن تنظیمات این دستگاه ممکن نشد.':issue,
     reload:()=>{discard();void saved.refetch();}};
+}
+
+export function routineSlot(userId:string|null,householdId:string|undefined,profileId:string,day:number){
+  return JSON.stringify([userId??'guest',householdId,profileId,starter.id,day]);
+}
+
+export type RoutinePreview={first:string;rounds:number};
+export function useRoutinePreviews(enabled:boolean){
+  const {activeProfile,userId}=useShellProfile();
+  const slots=starter.training.days.map((_,i)=>routineSlot(userId,activeProfile?.householdId,activeProfile?.id??'',i));
+  const result=useQuery({
+    queryKey:['routine-previews',slots],enabled:enabled&&!!activeProfile,networkMode:'always',retry:false,gcTime:0,
+    queryFn:async()=>{
+      const rows=await db.days.bulkGet(slots);
+      if(!rows.some(row=>row?.options))return [];
+      // Keep the movement catalog off the initial load of unmodified routines.
+      const {routineOrder,sessionDay}=await import('./substitutions');
+      return rows.map((row,i)=>{
+        if(!row?.options)return null;
+        const {indices,changes,order}=row.options;
+        const day=starter.training.days[i];
+        const {exercises}=sessionDay(day,indices,changes);
+        const first=exercises[routineOrder(day,order).positions[0]].name;
+        return {first,rounds:exercises.reduce((total,item)=>total+item.sets,0)};
+      });
+    },
+  });
+  return enabled ? result.data : undefined;
 }
