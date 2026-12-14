@@ -148,7 +148,7 @@ test('two private devices recover API outage and reload, reject conflicts, then 
   await page.getByRole('link', { name: 'پیشرفت', exact: true }).click();
   await page.getByRole('button', { name: 'ثبت اندازه‌گیری جدید' }).click();
   await disconnect(page, true);
-  await page.getByRole('spinbutton', { name: 'وزن · کیلوگرم', exact: true }).fill('72');
+  await page.getByRole('textbox', { name: 'وزن · کیلوگرم', exact: true }).fill('۷۲٫۰');
   await page.getByRole('button', { name: 'ذخیرهٔ اندازه‌گیری' }).click();
   await expect(page.getByText('اندازه‌گیری روی دستگاه ذخیره شد؛ وضعیت ارسال به سرور در بخش همگام‌سازی است.')).toBeVisible();
   await page.reload();
@@ -393,7 +393,7 @@ for(const changed of [false,true]){
     await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
     await page.getByRole('link',{name:'پیشرفت',exact:true}).click();
     await page.getByRole('button',{name:'ثبت اندازه‌گیری جدید'}).click();
-    await page.getByRole('spinbutton',{name:'وزن · کیلوگرم',exact:true}).fill('72');
+    await page.getByRole('textbox',{name:'وزن · کیلوگرم',exact:true}).fill('72');
     await page.getByRole('button',{name:'ذخیرهٔ اندازه‌گیری'}).click();
     await expect.poll(()=>readings.length).toBe(1);
     const status=page.getByRole('complementary',{name:'همگام‌سازی'});

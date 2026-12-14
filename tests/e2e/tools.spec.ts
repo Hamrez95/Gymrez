@@ -143,3 +143,34 @@ test('edit label weight offline without scaling a serving twice',async({page,con
   await expect(totals).toHaveText(['۱۰۰','۵','۱۰','۲٫۵']);
   await context.setOffline(false);
 });
+
+test('Persian measurement validation and same-source trend after reload',async({page},info)=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+  await page.getByRole('link',{name:'پیشرفت',exact:true}).click();
+  const open=page.getByRole('button',{name:'ثبت اندازه‌گیری جدید'});
+  const save=page.getByRole('button',{name:'ذخیرهٔ اندازه‌گیری'});
+  const form=page.locator('.pace-measure-form');
+  await open.click();
+  const weight=form.locator('[name=weight]');
+  await weight.fill('۷۲٫۳٫۴');
+  await save.click();
+  await expect(weight).toBeFocused();
+  await expect(page.getByText(/مقدار «وزن» معتبر نیست/)).toBeVisible();
+  for(const [date,value,fat] of [['2025-01-01','۷۲٫۵','۲۰'],['2025-01-03','٧١٫٢','٢١٫٥']]){
+    await form.locator('[name=date]').fill(date);
+    await weight.fill(value);
+    await form.locator('[name=fat]').fill(fat);
+    await save.click();
+    await expect(open).toBeVisible();
+    if(date==='2025-01-01')await open.click();
+  }
+  await page.reload();
+  const change=page.locator('.gym-progress-change');
+  await expect(change).toContainText('۱٫۳ کیلوگرم کاهش');
+  await page.locator('.pace-chart-dates button').first().click();
+  await expect(change).toHaveCount(0);
+  await page.getByRole('button',{name:'چربی بدن',exact:true}).click();
+  await expect(change).toContainText('۱٫۵ واحد درصد افزایش');
+  await page.locator('.pace-body-chart').screenshot({path:info.outputPath('progress-delta.png')});
+});
