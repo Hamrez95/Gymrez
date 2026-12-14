@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { findArt } from './atlas';
-import { alternative, sessionDay } from './substitutions';
+import { adjust, alternative, sessionDay, type Adjustments } from './substitutions';
 import { starter } from './routine';
 import { Icon } from '../../shared/design/Icon';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -44,9 +44,10 @@ export function TrainingPage({ profileId }: { profileId: string }) {
   const day = plan?.days[requestedDay] ? requestedDay : 0;
   const source = plan?.days[day] ?? plan?.days[0];
   const [swaps,setSwaps]=useState<Record<string,number[]>>({});
+  const [settings,setSettings]=useState<Record<string,Adjustments>>({});
   const slot=JSON.stringify([profileId,day]);
   const indices=swaps[slot]??[];
-  const selected=current===starter && source ? sessionDay(source,indices) : source;
+  const selected=current===starter && source ? sessionDay(source,indices,settings[slot]) : source;
   const position=source?.exercises[focus]?focus:0;
   const original=source?.exercises[position];
   const option=current===starter && original ? alternative(original) : undefined;
@@ -65,14 +66,15 @@ export function TrainingPage({ profileId }: { profileId: string }) {
 
   async function commit(action: () => Promise<unknown>) {
     setBusy(true);
-    setSavedAction(0);
+    setSavedAction(previous=>-Math.abs(previous));
     setError('');
     try {
       const finishing = Boolean(active?.sets.length);
       await action();
-      setSavedAction(Date.now());
+      setSavedAction(previous=>Math.abs(previous)+1);
       if(!active) {
         setSwaps({});
+        setSettings({});
         setParams(prev=>{prev.delete('preview');return prev;},{replace:true});
         window.scrollTo({top:0});
       }
@@ -106,7 +108,7 @@ export function TrainingPage({ profileId }: { profileId: string }) {
           {plan.days.map((option, i) => <Button key={option.title} variant={day === i ? 'primary' : 'secondary'} aria-pressed={day === i} onClick={() => { setParams(prev=>{prev.set('day',String(i));return prev;},{replace:true}); setFocus(0); }}><span>{current.id===starter.id?['شنبه','دوشنبه','چهارشنبه'][i]:option.title}</span></Button>)}
         </div>
         <div className="pulse-start">
-          <div><h2>{selected.title}</h2><small>{number(selected.exercises.length)} حرکت · {number(trainingTasks(selected).length)} نوبت {current.id===starter.id?' · ۹۰ دقیقه':''}</small></div>
+          <div><h2>{selected.title}</h2><small>{number(selected.exercises.length)} حرکت · {number(trainingTasks(selected).length)} نوبت {current===starter && settings[slot]?' · تنظیم‌شده':current.id===starter.id?' · ۹۰ دقیقه':''}</small></div>
           {active ? <Link className="pace-button pace-button--primary" to="/workout">ادامهٔ تمرین</Link> : <Button disabled={!workouts.isSuccess || (!builtIn && archive.isPending)} loading={busy} onClick={() => void commit(() => startWorkout(profileId, current.id, selected))}><span aria-hidden="true">▶</span> شروع تمرین</Button>}
         </div>
         {workouts.isPending && <p role="status">بررسی جلسهٔ ناتمام…</p>}
@@ -133,6 +135,24 @@ export function TrainingPage({ profileId }: { profileId: string }) {
                   {replaced?'بازگرداندن '+original.name:'جایگزینی با '+option.name}
                 </Button>
               </div>}
+              {!active && current===starter && source && original && <details className="gym-adjust">
+                <summary>تنظیم همین جلسه · {number(exercise.sets)} نوبت · {restLabel(exercise)}</summary>
+                <p>با شروع تمرین ذخیره می‌شود. برنامهٔ اصلی تغییر نمی‌کند.</p>
+                {exercise.group && <p>تعداد ست برای هر دو حرکت سوپرست تغییر می‌کند.</p>}
+                <div>{(['sets','rest'] as const).map(field=>{
+                  const label=field==='sets'?'تعداد نوبت‌ها':'استراحت (ثانیه)';
+                  const values=field==='sets'?Array.from({length:10},(_,i)=>i+1):[...new Set([0,15,20,30,45,60,75,90,120,150,180,240,300,original.rest])].sort((a,b)=>a-b);
+                  return <label key={field}>{label}
+                    <select aria-label={label} disabled={busy} value={exercise[field]} onChange={event=>{
+                      const value=Number(event.target.value);
+                      setSettings(prev=>({...prev,[slot]:adjust(source,prev[slot]??{},position,field,value)}));
+                    }}>{values.map(value=><option key={value} value={value}>{number(value)}</option>)}</select>
+                  </label>;
+                })}</div>
+                {settings[slot] && <Button variant="secondary" disabled={busy} onClick={()=>setSettings(prev=>{
+                  const updated={...prev}; delete updated[slot]; return updated;
+                })}>بازنشانی ست و استراحت کل جلسه</Button>}
+              </details>}
               <ExerciseDetails exercise={exercise} />
             </motion.div>
           </AnimatePresence><a className="pulse-back" href="#pulse-list">بازگشت به فهرست ↑</a></div>
