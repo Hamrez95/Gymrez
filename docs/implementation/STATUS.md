@@ -175,3 +175,6 @@ Muscle recommendations optionally combine multiple reviewed gear groups. Selecti
 
 ### Equipment-aware routine substitutions
 Starter previews use the current profile inventory for reviewed primary-equipment pairs only. Explicit selection updates the draft, including a return to the original movement when equipment changes. No automatic changes to active or imported sessions. Browser checks cover selection, reverse suggestion and resume.
+
+### Offline seven-day nutrition
+The diary aggregates local meals in the inclusive seven days ending on the selected date. Average counts distinct days with meals. Photo-only and absent days are excluded. Explicit offline query mode for diary data. Built PWA regression covers offline reload, repeated entries and the year boundary.
