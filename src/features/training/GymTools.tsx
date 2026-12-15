@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { platePlan, plateSizes, decimalInput } from './platePlan';
-import { faDate, faNumber, type Workout } from './trainingModel';
+import { faNumber, type Workout } from './trainingModel';
 import { trainingAwards } from './workoutAnalytics';
 
 const number = new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format;
+const awardDate=new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeZone:'Asia/Tehran'});
 const root = import.meta.env.BASE_URL+'illustrations/';
 export function Awards({ history }: {history: Workout[]}) {
   const goals=trainingAwards(history);
@@ -16,11 +17,14 @@ export function Awards({ history }: {history: Workout[]}) {
     </div>
     <p>مبنای محاسبه، جلسه‌های پایان‌یافته با ست ثبت‌شده است. روزهای پیاپی از طولانی‌ترین زنجیرهٔ روزهای تمرین به وقت تهران به دست می‌آید.</p>
     {!visible.length&&<p role="status">{filter==='کسب‌شده'?'هنوز مدالی کسب نشده است.':'همهٔ مدال‌ها را کسب کرده‌ای.'}</p>}
-    <div className="gym-awards">{visible.map(({key,target,unit,value,earnedAt})=><figure key={key}>
+    <div className="gym-awards">{visible.map(({key,target,unit,value,earnedAt,sessionTitle,remaining,remainingUnit,metric})=><figure key={key}>
       <img loading="lazy" alt={earnedAt!==undefined?'کسب شده':'قفل'} src={root+'badges/'+key+(earnedAt!==undefined?'':'_off')+'.webp'}/>
       <figcaption>{number(target)} {unit}</figcaption>
       <progress aria-label={number(target)+' '+unit} max={target} value={Math.min(target,value)}/>
-      <small>{earnedAt!==undefined?'کسب شد · '+faDate.format(earnedAt):number(value)+' از '+number(target)}</small>
+      {earnedAt!==undefined ? <>
+        <small>کسب شد · {awardDate.format(earnedAt)}</small>
+        <small style={{overflowWrap:'anywhere'}}>{sessionTitle}</small>
+      </> : <small>{metric==='streak'?'بهترین زنجیره · '+number(value)+' روز':number(remaining)+' '+remainingUnit+' مانده'}</small>}
     </figure>)}</div>
     <small>Based on GymMane by InlitX · <a href={root+'NOTICE.txt'}>منابع تصاویر</a> · <a href={root+'LICENSE'}>GPL-3.0</a></small>
   </details>;

@@ -242,3 +242,26 @@ test('history searches only performed movements and updates the chart',async({pa
   await history.getByRole('button',{name:'نمایش همهٔ جلسه‌ها'}).click();
   await expect(history.locator('figure strong')).toHaveText('۲');
 });
+
+test('medals show the completed session and fractional volume after reload',async({page},info)=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+  await page.locator('.pulse-folder').first().click();
+  await page.getByRole('button',{name:'شروع تمرین',exact:true}).click();
+  const title=await page.locator('.pulse-live h2').first().innerText();
+  await page.locator('#pulse-amount').fill('۱۰');
+  await page.locator('#pulse-weight').fill('۲۵٫۵');
+  await page.getByRole('button',{name:'ثبت ست',exact:true}).click();
+  await expect(page.getByRole('timer')).toBeVisible();
+  await page.getByRole('button',{name:'پایان و ذخیرهٔ جلسه'}).click();
+  await expect(page.getByText('تمرینت ثبت شد')).toBeVisible();
+  await page.reload();
+  await page.locator('#awards summary').click();
+  const volume=page.getByRole('progressbar',{name:'۱ تن حجم تمرین',exact:true});
+  await expect(volume).toHaveAttribute('value','0.255');
+  await expect(page.getByText('۷۴۵ کیلوگرم مانده',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'کسب‌شده',exact:true}).click();
+  await expect(page.locator('.gym-awards figure')).toHaveCount(1);
+  await expect(page.locator('.gym-awards figure')).toContainText(title.trim());
+  await page.locator('#awards').screenshot({path:info.outputPath('earned-session.png')});
+});

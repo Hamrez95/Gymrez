@@ -54,7 +54,7 @@ export function trainingAwards(history:readonly Workout[]){
     ...[1,10,100,1000].map(target=>({key:target===1?'tonne1':'tonnes'+target,target,unit:'تن حجم تمرین',metric:'tonnes' as const})),
   ];
   const values={sessions:0,sets:0,hours:0,tonnes:0,moves:0,streak:0};
-  const earned=new Map<string,number>();
+  const earned=new Map<string,Workout>();
   const moves=new Set<string>();
   const runs=new Map<number,number>();
   let duration=0,volume=0;
@@ -73,8 +73,8 @@ export function trainingAwards(history:readonly Workout[]){
     if(values.sets===before)continue;
     values.sessions++;
     duration+=Math.max(0,w.finished!-w.started);
-    values.hours=Math.floor(duration/3600000);
-    values.tonnes=Math.floor(volume/10000);
+    values.hours=duration/3600000;
+    values.tonnes=volume/10000;
     values.moves=moves.size;
     const day=Date.parse(tehranDay.format(w.started))/86400000;
     if(!runs.has(day)){
@@ -84,10 +84,19 @@ export function trainingAwards(history:readonly Workout[]){
       values.streak=Math.max(values.streak,length);
     }
     for(const goal of goals){
-      if(!earned.has(goal.key)&&values[goal.metric]>=goal.target)earned.set(goal.key,w.finished!);
+      if(!earned.has(goal.key)&&values[goal.metric]>=goal.target)earned.set(goal.key,w);
     }
   }
-  return goals.map(goal=>({...goal,value:values[goal.metric],earnedAt:earned.get(goal.key)}));
+  return goals.map(goal=>{
+    const session=earned.get(goal.key);
+    const value=values[goal.metric];
+    // Use source units so a rounded display cannot unlock a badge early.
+    const remaining=goal.metric==='hours' ? Math.ceil((goal.target*3600000-duration)/60000)
+      : goal.metric==='tonnes' ? (goal.target*10000-volume)/10 : goal.target-value;
+    const remainingUnit=goal.metric==='hours'?'دقیقه':goal.metric==='tonnes'?'کیلوگرم':goal.unit;
+    return {...goal,value,remaining:Math.max(0,remaining),remainingUnit,
+      earnedAt:session?.finished,sessionTitle:session?.day.title};
+  });
 }
 
 // Resolve against each historical snapshot, since substitutions and order can change.
