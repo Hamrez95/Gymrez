@@ -103,6 +103,20 @@ function ScopedTraining({profileId,storageKey}:{profileId:string;storageKey:stri
     }
   }
 
+  const completed=!active && workouts.data?.history.find(record=>record.id===finishedId);
+  if(completed && params.get('watch')==='1'){
+    return <section className="pace-training">
+      <div className="pulse-live" data-watch="true">
+        <div className="pace-training-panel">
+          <strong role="status">جلسه روی دستگاه ثبت شد</strong>
+          <p>{completed.day.title}</p>
+          <p>{number(completed.sets.length)} ست و نوبت · {number(Math.max(0,Math.round(((completed.finished??completed.started)-completed.started)/60000)))} دقیقه</p>
+          {userId && <p>وضعیت ارسال را در بخش همگام‌سازی بررسی کن.</p>}
+          <Button variant="secondary" onClick={()=>setParams(prev=>{prev.delete('watch');return prev;},{replace:true})}>خروج از نمای ساعت</Button>
+        </div>
+      </div>
+    </section>;
+  }
   if(!builtIn && !active && (archive.isPending || workouts.isPending) && !hash) {
     return <section className="pace-training"><h1>تمرین من</h1>
       <div role="status" className="pulse-loading">در حال بازیابی برنامه و جلسهٔ قبلی…</div>
@@ -114,7 +128,7 @@ function ScopedTraining({profileId,storageKey}:{profileId:string;storageKey:stri
 
     {error && <p role="alert">{error}</p>}
     {(archive.isError || workouts.isError) && <p role="alert">بخشی از داده‌ها دریافت نشد. <button onClick={()=>{void archive.refetch();void workouts.refetch();}}>تلاش دوباره ↻</button></p>}
-    {!active && workouts.data?.history.find(record => record.id === finishedId) && <motion.div className="pace-workout-success" role="status" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}><SuccessMark /><div><strong>تمرینت ثبت شد</strong><p>جزئیات در سابقهٔ دستگاه قرار گرفت. وضعیت ارسال به سرور در بخش همگام‌سازی است.</p></div></motion.div>}
+    {completed && <motion.div className="pace-workout-success" role="status" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}><SuccessMark /><div><strong>تمرینت ثبت شد</strong><p>جزئیات در سابقهٔ دستگاه قرار گرفت. وضعیت ارسال به سرور در بخش همگام‌سازی است.</p></div></motion.div>}
     {active && !preview ? <WorkoutPlayer key={active.id} workout={active} history={workouts.data?.history ?? []} savedAction={savedAction} busy={busy} commit={commit} /> :
       selected && plan && current && exercise ? <>
         <div className="pace-workout-tabs" role="group" aria-label="انتخاب جلسه">
@@ -285,6 +299,11 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
   const previous = reference ?? (task ? previousPerformance([workout], task.exercise.label) : undefined);
   const [params,setParams]=useSearchParams();
   const compact=params.get('watch')==='1';
+  const [confirmFinish,setConfirmFinish]=useState(false);
+  function finish(){
+    if(busy||!workout.sets.length)return;
+    void commit(() => updateWorkout(workout, { finished: Date.now(), restUntil: undefined, restPaused: undefined }));
+  }
   const {activeProfile,userId}=useShellProfile();
   const [now, setNow] = useState(() => Date.now());
   const reduce = useReducedMotion();
@@ -351,7 +370,11 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
           <Button variant="quiet" disabled={busy} onClick={() => setRest({ restUntil: undefined, restPaused: undefined })}>رد کردن استراحت</Button>
         </div>
       </div>}
-      {compact && !task && <p>همهٔ ست‌ها ثبت شدند. برای پایان جلسه از نمای ساعت خارج شو.</p>}
+      {compact && !task && workout.sets.length>0 && (confirmFinish ? <>
+        <p>جلسه تمام شود؟ پس از پایان نمی‌توانی ست دیگری ثبت کنی.</p>
+        <Button disabled={busy} onClick={()=>setConfirmFinish(false)} variant="secondary">انصراف</Button>
+        <Button loading={busy} onClick={finish}>تأیید پایان جلسه</Button>
+      </> : <Button disabled={busy} onClick={()=>setConfirmFinish(true)}>پایان جلسه روی ساعت</Button>)}
       {task && <form hidden={compact&&rest>0} className="pace-log-form" key={[workout.sets.length, previous?.amount, previous?.weight, workout.sets.at(-1)?.amount, workout.sets.at(-1)?.weight].join(':')} onSubmit={save}>
 
         {previous && <p className="pace-previous-set">{reference ? 'ست ' + number(task.round) + ' در ' + faDate.format(reference.started) : 'ست قبلی همین جلسه'} · {number(previous.amount)} {task.exercise.unit === 'seconds' ? 'ثانیه' : 'تکرار'}{task.exercise.unit === 'reps' && previous.weight !== undefined && <> × {number(previous.weight)} کیلوگرم</>}</p>}
@@ -362,8 +385,8 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
         </>}
         <Button type="submit" disabled={rest > 0} loading={busy}>ثبت ست</Button>
       </form>}
-      {compact && <Button variant="secondary" onClick={()=>setParams(prev=>{prev.delete('watch');return prev;},{replace:true})}>خروج از نمای ساعت</Button>}
-      {!compact && (workout.sets.length ? <Button variant={task ? 'secondary' : 'primary'} disabled={busy} onClick={() => void commit(() => updateWorkout(workout, { finished: Date.now(), restUntil: undefined, restPaused: undefined }))}>پایان و ذخیرهٔ جلسه</Button>
+      {compact && <Button variant="secondary" onClick={()=>{setConfirmFinish(false);setParams(prev=>{prev.delete('watch');return prev;},{replace:true});}}>خروج از نمای ساعت</Button>}
+      {!compact && (workout.sets.length ? <Button variant={task ? 'secondary' : 'primary'} disabled={busy} onClick={finish}>پایان و ذخیرهٔ جلسه</Button>
         : <Button variant="quiet" disabled={busy} onClick={() => void commit(() => cancelEmptyWorkout(workout))}>لغو جلسه</Button>)}
     </div>
     {!compact && task && <motion.div key={task.exercise.label} className="pace-training-panel" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .18 }}><ExerciseDetails exercise={task.exercise} /></motion.div>}

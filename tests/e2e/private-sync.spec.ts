@@ -336,6 +336,30 @@ test('watch browser logs a set offline and restores paused rest across devices',
     await expect(watch.getByRole('timer')).toHaveCount(0);
     await watch.getByRole('button',{name:'خروج از نمای ساعت'}).tap();
     await expect(watch.getByRole('button',{name:'پایان و ذخیرهٔ جلسه'})).toBeVisible();
+    await watch.getByRole('button',{name:'نمای ساعت',exact:true}).tap();
+    const finish=watch.getByRole('button',{name:'پایان جلسه روی ساعت'});
+    await expect(finish).toHaveCount(0);
+    await disconnect(watch,true);
+    await watch.getByRole('spinbutton',{name:'تکرار',exact:true}).fill('۷');
+    await watch.getByRole('button',{name:'ثبت ست',exact:true}).tap();
+    await finish.tap();
+    await watch.getByRole('button',{name:'انصراف',exact:true}).tap();
+    await expect(finish).toBeVisible();
+    await watch.reload();
+    await finish.tap();
+    await watch.getByRole('button',{name:'تأیید پایان جلسه'}).tap();
+    await expect(watch.getByText('جلسه روی دستگاه ثبت شد')).toBeVisible();
+    expect([...records.values()][0].status).toBe('active');
+    const summary=watch.locator('[data-watch=true]');
+    expect(await summary.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    await summary.screenshot({path:info.outputPath('watch-completed.png')});
+    await disconnect(watch,false);
+    await expect.poll(()=>[...records.values()][0].status,{timeout:20000}).toBe('completed');
+    expect([...records.values()][0].plan_snapshot.sets.map(row=>row.amount)).toEqual([8,7]);
+    await page.reload();
+    await expect(page.getByText(/ست‌ها و نوبت‌های ثبت‌شده در/)).toBeVisible();
+    await watch.getByRole('button',{name:'خروج از نمای ساعت'}).tap();
+    await expect(watch.getByText('تمرینت ثبت شد')).toBeVisible();
   }finally{await wrist.close();}
 });
 

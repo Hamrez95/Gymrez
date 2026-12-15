@@ -178,3 +178,6 @@ Starter previews use the current profile inventory for reviewed primary-equipmen
 
 ### Offline seven-day nutrition
 The diary aggregates local meals in the inclusive seven days ending on the selected date. Average counts distinct days with meals. Photo-only and absent days are excluded. Explicit offline query mode for diary data. Built PWA regression covers offline reload, repeated entries and the year boundary.
+
+### Wrist completion
+After all rounds, the compact player allows explicit confirmation or cancellation and displays a device-local summary. Uses the existing workout queue and revision checks. Synthetic 240px browser regression covers offline final set, reload, cancellation, completion, reconnect and history on another client. Physical hardware remains unverified.
