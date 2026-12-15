@@ -67,6 +67,7 @@ test('photo stays offline and isolated',async ({page})=>{
 });
 
 test('sealed photos store neither file nor caption in clear and reopen offline',async({page,context})=>{
+  await page.clock.install();
   const password=crypto.randomUUID();
   await page.goto('/workout/?plan=three&day=0&preview=1');
   const diary=page.locator('#diary summary').first();
@@ -93,6 +94,9 @@ test('sealed photos store neither file nor caption in clear and reopen offline',
     };
   }))).toBe(true);
   await context.setOffline(false);
+  const peer=await context.newPage();
+  await peer.goto('/workout/?plan=three&day=0&preview=1');
+  await peer.locator('#diary summary').first().click();
   await page.reload();
   await diary.click();
   await context.setOffline(true);
@@ -105,7 +109,16 @@ test('sealed photos store neither file nor caption in clear and reopen offline',
   await unlock.click();
   await expect(page.getByText('یادداشت آزمایشی خصوصی')).toBeVisible();
   await expect(page.locator('.gym-photo')).toBeVisible();
-  await page.getByText('قفل کردن عکس').click();
+  await peer.getByLabel('رمز باز کردن عکس').fill(password);
+  await peer.getByRole('button',{name:'باز کردن عکس'}).click();
+  await expect(peer.locator('.gym-photo')).toBeVisible();
+  await page.getByText('قفل کردن عکس‌های رمزدار').click();
+  await expect(peer.locator('.gym-photo')).toHaveCount(0);
+  await expect(peer.getByText('یادداشت آزمایشی خصوصی')).toHaveCount(0);
+  await field.fill(password);
+  await unlock.click();
+  await expect(page.locator('.gym-photo')).toBeVisible();
+  await page.clock.fastForward(121000);
   await expect(page.locator('.gym-photo')).toHaveCount(0);
   await expect(page.getByText('یادداشت آزمایشی خصوصی')).toHaveCount(0);
 });

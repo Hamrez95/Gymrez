@@ -92,24 +92,43 @@ function ProtectExisting({row}:{row:Entry}){
     </form>
   </details>;
 }
+function lockPhotos(){
+  window.dispatchEvent(new Event(photoChannel));
+  if(typeof BroadcastChannel!=='undefined'){
+    const channel=new BroadcastChannel(photoChannel);
+    channel.postMessage('lock');
+    channel.close();
+  }
+}
+
 function LockedPicture({row}:{row:Entry}){
   const [visible,setVisible]=useState<{title:string;file:File}>();
   const [busy,setBusy]=useState(false);
   const [failed,setFailed]=useState(false);
   const request=useRef(0);
+  const unlockForm=useRef<HTMLFormElement>(null);
+  useEffect(()=>{
+    if(!visible)return;
+    const timeout=window.setTimeout(()=>setVisible(undefined),120000);
+    return ()=>window.clearTimeout(timeout);
+  },[visible]);
   useEffect(()=>{
     function lock(){
       request.current++;
+      unlockForm.current?.reset();
+      setFailed(false);
       setVisible(undefined);
       setBusy(false);
     }
     function hide(){if(document.hidden)lock();}
     document.addEventListener('visibilitychange',hide);
     window.addEventListener('pagehide',lock);
+    window.addEventListener(photoChannel,lock);
     return ()=>{
       request.current++;
       document.removeEventListener('visibilitychange',hide);
       window.removeEventListener('pagehide',lock);
+      window.removeEventListener(photoChannel,lock);
     };
   },[]);
   async function unlock(event:FormEvent<HTMLFormElement>){
@@ -127,8 +146,9 @@ function LockedPicture({row}:{row:Entry}){
     finally{if(token===request.current)setBusy(false);}
   }
   return visible?<div><strong>{visible.title}</strong><Picture file={visible.file}/>
-    <button type="button" onClick={()=>setVisible(undefined)}>قفل کردن عکس</button></div>:
-    <form className="pace-log-form" onSubmit={unlock}>
+    <button type="button" onClick={lockPhotos}>قفل کردن عکس‌های رمزدار</button>
+    <small>این عکس پس از دو دقیقه خودکار قفل می‌شود.</small></div>:
+    <form ref={unlockForm} className="pace-log-form" onSubmit={unlock}>
       <input type="password" name="pass" autoComplete="off" aria-label="رمز باز کردن عکس" required/>
       <button disabled={busy}>باز کردن عکس</button>
       {failed&&<p role="alert">رمز درست نیست یا فایل آسیب دیده است.</p>}
@@ -187,7 +207,7 @@ function PhotoCompare({scope,day,current,days}:{scope:string;day:string;current:
       <small>{row.title}</small>
     </figure>;
   }
-  return <details className="gym-compare">
+  return <details className="gym-compare" onToggle={event=>{if(!event.currentTarget.open)window.dispatchEvent(new Event(photoChannel));}}>
     <summary>مقایسهٔ عکس با روزهای قبل</summary>
     <RecordedDays days={days.filter(date=>date<day)} label="روزهای قبلی دفتر" value={previous} onSelect={setPrevious} disabled={false}/>
     <label>تاریخ عکس قبلی <input type="date" max={day} value={previous} onChange={e=>setPrevious(e.target.value)}/></label>
@@ -212,7 +232,10 @@ function DeviceLog({scope}:{scope:string}){
   useEffect(()=>{
     if(typeof BroadcastChannel==='undefined')return;
     const channel=new BroadcastChannel(photoChannel);
-    channel.onmessage=()=>void client.invalidateQueries({queryKey:['device-notebook',scope]});
+    channel.onmessage=event=>{
+      if(event.data==='lock')window.dispatchEvent(new Event(photoChannel));
+      else void client.invalidateQueries({queryKey:['device-notebook',scope]});
+    };
     return ()=>channel.close();
   },[client,scope]);
   // Read only distinct index keys, never blobs from other days.

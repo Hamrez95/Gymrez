@@ -166,3 +166,6 @@ Accept Persian, Arabic and Latin digits in set counters and normalize the decima
 
 ### Movement history search
 Filter completed sets and the recent-session chart using Persian or English names from the original workout snapshots. Normalize Arabic letter variants and spacing. Queries stay in component state and reset per profile. Browser test covers two performed movements, a planned but unlogged exercise and clearing the filter after reload.
+
+### Encrypted photo privacy
+Manual lock clears decrypted views and pending unlock forms in this page and other same-origin tabs supporting BroadcastChannel. Only a lock signal is sent. Closing comparison clears local views. Each decrypted view expires after two minutes. Plain photos are unaffected. Offline browser regression uses two tabs and an advanced clock.
