@@ -1,4 +1,3 @@
-import { useShellProfile } from '../../app/shellContext';
 import {poseFrames} from './poseFrames';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -52,15 +51,8 @@ function readGear(key:string):string[]{
   } catch { return []; }
 }
 
-export function MovementAtlas(){
-  const {activeProfile,userId}=useShellProfile();
-  const storageKey='gymrez-atlas-gear:'+JSON.stringify([userId??'guest',activeProfile?.householdId,activeProfile?.id]);
-  return <ScopedAtlas key={storageKey} storageKey={storageKey}/>;
-}
-
-function ScopedAtlas({storageKey}:{storageKey:string}) {
+export function useEquipment(storageKey:string){
   const [inventory,setInventory]=useState(()=>readGear(storageKey));
-  const [combined,setCombined]=useState(inventory.length>0);
   const [saveError,setSaveError]=useState(false);
   function updateInventory(next:string[]){
     setInventory(next);
@@ -70,6 +62,11 @@ function ScopedAtlas({storageKey}:{storageKey:string}) {
       setSaveError(false);
     } catch { setSaveError(true); }
   }
+  return {inventory,updateInventory,saveError};
+}
+
+export function MovementAtlas({inventory,updateInventory,saveError}:ReturnType<typeof useEquipment>){
+  const [combined,setCombined]=useState(inventory.length>0);
   const [open,setOpen] = useState(false);
   const [query,setQuery] = useState('');
   const [gear,setGear] = useState('');

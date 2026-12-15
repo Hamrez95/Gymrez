@@ -205,3 +205,30 @@ test('equipment inventory survives reload without silently widening muscle recom
   await enter('hamrez95');
   await expect(page.getByRole('button',{name:/تجهیزات من · ۰/})).toBeVisible();
 });
+
+test('equipment prompts are opt-in and follow the current day through resume',async({page},info)=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+  await page.locator('.pulse-folder').first().click();
+  const suggestions=page.locator('.gym-suggestions');
+  await expect(suggestions).toHaveCount(0);
+  await page.locator('#atlas summary').first().click();
+  await page.getByLabel('عضلهٔ هدف').selectOption('chest');
+  await page.getByRole('button',{name:/تجهیزات من/}).click();
+  const gear=page.getByRole('group',{name:'انتخاب چند وسیله'});
+  await gear.getByRole('button',{name:'دستگاه',exact:true}).click();
+  await suggestions.locator('summary').click();
+  const first=page.locator('#pulse-list li').first();
+  await expect(first).toContainText('پرس بالاسینه دمبل');
+  await suggestions.screenshot({path:info.outputPath('equipment-swaps.png')});
+  await suggestions.getByRole('button',{name:'انتخاب پرس بالاسینه دستگاه'}).click();
+  await expect(first).toContainText('پرس بالاسینه دستگاه');
+  await gear.getByRole('button',{name:'دمبل',exact:true}).click();
+  await expect(suggestions.getByText('انتخاب پرس بالاسینه دمبل')).toHaveCount(0);
+  await gear.getByRole('button',{name:'دستگاه',exact:true}).click();
+  await expect(suggestions).toContainText('انتخاب پرس بالاسینه دمبل');
+  await page.getByRole('button',{name:'شروع تمرین',exact:true}).click();
+  await expect(page.locator('.pulse-now strong')).toHaveText('پرس بالاسینه دستگاه');
+  await page.reload();
+  await expect(page.locator('.pulse-now strong')).toHaveText('پرس بالاسینه دستگاه');
+});
