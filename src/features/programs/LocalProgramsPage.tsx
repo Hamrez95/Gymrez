@@ -6,11 +6,31 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Toast } from '../../shared/design/components';
-import { archiveKey, downloadProgram, importPreparedArchive, prepareArchive, type PreparedArchive, measurementKey, readArchive, selectCurrentProgram } from './localProgramArchive';
+import { archiveKey, downloadProgram, importPreparedArchive, prepareArchive, type ProgramDocument, type PreparedArchive, measurementKey, readArchive, selectCurrentProgram } from './localProgramArchive';
 import { useAuth } from '../auth/useAuth';
 import './localPrograms.css';
 
 const sourceDateFormat = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeZone: 'UTC' });
+
+function ProgramFile({item}:{item:ProgramDocument}){
+  const [pending,setPending]=useState(false);
+  const [failed,setFailed]=useState(false);
+  if(!item.pdfPath&&!item.pdf.size)return <small>فایل PDF هنوز منتقل نشده است.</small>;
+  async function download(){
+    if(pending)return;
+    setPending(true);
+    setFailed(false);
+    try { await downloadProgram(item); }
+    catch { setFailed(true); }
+    finally { setPending(false); }
+  }
+  return <div>
+    <Button type="button" variant="secondary" disabled={pending} onClick={()=>void download()}>
+      {pending?'دریافت و بررسی فایل…':failed?'تلاش دوباره برای دریافت PDF':'دریافت PDF'}
+    </Button>
+    {failed&&<p role="alert">دریافت یا تأیید فایل انجام نشد. اتصال را بررسی کن و دوباره تلاش کن.</p>}
+  </div>;
+}
 
 export function LocalProgramsPage({ profileId, profileName }: { profileId: string; profileName: string }) {
   const previews=useRoutinePreviews(true);
@@ -114,12 +134,12 @@ export function LocalProgramsPage({ profileId, profileName }: { profileId: strin
       </Card>
     </section>}
     {archive.isPending && <p role="status">در حال خواندن بایگانی…</p>}
-    {archive.isError && <p role="alert">خواندن بایگانی این مرورگر ممکن نبود.</p>}
+    {archive.isError && <p role="alert">{userId?'دریافت بایگانی خصوصی انجام نشد.':'خواندن بایگانی این مرورگر ممکن نبود.'} <Button disabled={archive.isFetching} onClick={()=>void archive.refetch()}>دریافت دوبارهٔ بایگانی</Button></p>}
     {archive.isSuccess && <>
       <div className="pace-local-programs" aria-label="برنامهٔ فعلی">
         <h2>برنامهٔ فعلی</h2>
         {current ? <Card title={current.title}>
-          <div className="pace-local-programs__actions">{current.training && <Link className="pace-button pace-button--primary" to="/workout">دیدن جلسه‌ها و شروع تمرین</Link>}<Button type="button" variant="secondary" onClick={() => void downloadProgram(current).catch(error => setNotice({ message: error.message, kind: 'error' }))}>دریافت PDF</Button></div>
+          <div className="pace-local-programs__actions">{current.training && <Link className="pace-button pace-button--primary" to="/workout">دیدن جلسه‌ها و شروع تمرین</Link>}<ProgramFile key={current.id} item={current}/></div>
         </Card> : <p>هنوز برنامهٔ فعلی انتخاب نشده است.</p>}
       </div>
       <div className="pace-local-programs" aria-label="آرشیو برنامه‌ها">
@@ -128,7 +148,7 @@ export function LocalProgramsPage({ profileId, profileName }: { profileId: strin
         {archived.map(item => <Card title={item.title} key={item.id}>
           {item.sourceDate && <p>تاریخ فایل: {sourceDateFormat.format(new Date(item.sourceDate))}</p>}
           <div className="pace-local-programs__actions">
-            <Button type="button" variant="secondary" onClick={() => void downloadProgram(item).catch(error => setNotice({ message: error.message, kind: 'error' }))}>دریافت PDF</Button>
+            <ProgramFile key={item.id} item={item}/>
             <Button type="button" variant="quiet" disabled={busy || !!preview} onClick={() => void activate(item.id)}>انتخاب به‌عنوان برنامهٔ فعلی</Button>
           </div>
         </Card>)}

@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import type { Workout } from '../../src/features/training/trainingModel';
 
@@ -521,4 +522,40 @@ test('fresh device accepts a synthetic link once and restores the session withou
   await expect(signOut).toBeVisible();
   await expect(page.getByRole('button',{name:/ورود به پروفایل/})).toHaveCount(1);
   expect(attempts).toBe(1);
+});
+
+test('programs reject mismatched PDF bytes and retry without blocking the starter deck',async({page,context})=>{
+  await installDevice(context,new Map(),[]);
+  const body=Buffer.from('%PDF-1.4\n% synthetic fixture\n%%EOF');
+  const id=createHash('sha256').update(body).digest('hex');
+  const pdfPath=householdId+'/'+profileId+'/'+id+'.pdf';
+  await context.route('**/rest/v1/programs**',route=>route.fulfill({json:[
+    {archive_checksum:'pending',status:'active',archive_metadata:{title:'بدون فایل',filename:'pending.pdf'}},
+    {archive_checksum:id,status:'archived',archive_metadata:{title:'سابقهٔ آزمایشی',filename:'sample.pdf',pdfPath}},
+  ]}));
+  let calls=0;
+  let release!:()=>void;
+  const wait=new Promise<void>(resolve=>{release=resolve;});
+  await context.route('**/program-pdfs/**',async route=>{
+    calls++;
+    if(calls===1)await wait;
+    await route.fulfill({contentType:'application/pdf',body:calls===1?Buffer.from('%PDF-1.4\nwrong'):body});
+  });
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل hamrez95'}).click();
+  await page.getByRole('link',{name:'دیدن برنامه‌ها'}).click();
+  await expect(page.getByText('فایل PDF هنوز منتقل نشده است.')).toBeVisible();
+  const files:string[]=[];
+  page.on('download',download=>files.push(download.suggestedFilename()));
+  try{
+    await page.getByRole('button',{name:'دریافت PDF',exact:true}).click();
+    await expect(page.getByRole('button',{name:'دریافت و بررسی فایل…'})).toBeDisabled();
+    await expect(page.locator('.pulse-folder')).toHaveCount(3);
+  }finally{release();}
+  await expect(page.getByText(/دریافت یا تأیید فایل انجام نشد/)).toBeVisible();
+  expect(files).toEqual([]);
+  const downloaded=page.waitForEvent('download');
+  await page.getByRole('button',{name:'تلاش دوباره برای دریافت PDF'}).click();
+  expect((await downloaded).suggestedFilename()).toBe('sample.pdf');
+  expect(calls).toBe(2);
 });

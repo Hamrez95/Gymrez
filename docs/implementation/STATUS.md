@@ -184,3 +184,6 @@ After all rounds, the compact player allows explicit confirmation or cancellatio
 
 ### Private link entry
 Hold the app shell while an explicit connection link is pending. On failure expose only a generic error and explicit return to the existing session or local preview. Strip even empty fragments before attempting connection. Synthetic browser coverage delays a rejected request with an existing session and verifies no profile reads until explicit return.
+
+### Archive file integrity
+Program files require a PDF header and matching archive SHA-256 before download. Missing files have a status instead of a download action. Retry failed archive reads and downloads in place. Synthetic browser test delays a mismatched HTTP 200 response, then retries with matching bytes.
