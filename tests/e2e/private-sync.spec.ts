@@ -463,3 +463,36 @@ test('installed diary reads offline and averages only logged days across a year 
   await date.fill('2024-12-24');
   await expect(week).toContainText('وعده‌ای ثبت نشده');
 });
+
+test('slow rejected device link hides prior profiles, scrubs fragment and allows explicit return',async({page,context})=>{
+  await installDevice(context,new Map(),[]);
+  let release!:()=>void;
+  const gate=new Promise<void>(resolve=>{release=resolve;});
+  let attempts=0;
+  let privateReads=0;
+  await context.route('**/rest/v1/**',async route=>{
+    privateReads++;
+    await route.fallback();
+  });
+  await context.route('**/auth/v1/token**',async route=>{
+    attempts++;
+    await gate;
+    await route.fulfill({status:400,json:{error:'invalid_grant',error_description:'synthetic refusal'}});
+  });
+  const payload=Buffer.from(JSON.stringify({email:'invalid@example.invalid',password:crypto.randomUUID()})).toString('base64url');
+  const enter=page.getByRole('button',{name:/ورود به پروفایل/});
+  try{
+    await page.goto('/#connect='+payload);
+    await expect.poll(()=>attempts).toBe(1);
+    await expect(page.getByText('در حال بررسی لینک اتصال دستگاه…')).toBeVisible();
+    expect(new URL(page.url()).hash).toBe('');
+    await expect(enter).toHaveCount(0);
+    expect(privateReads).toBe(0);
+  }finally{release();}
+  await expect(page.getByRole('alert')).toContainText('اتصال با این لینک انجام نشد');
+  await expect(enter).toHaveCount(0);
+  expect(privateReads).toBe(0);
+  await page.getByRole('link',{name:'بازگشت به انتخاب پروفایل'}).click();
+  await expect(enter).toHaveCount(1);
+  expect(attempts).toBe(1);
+});

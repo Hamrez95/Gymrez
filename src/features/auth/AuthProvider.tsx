@@ -12,7 +12,19 @@ export function AuthProvider({ queryClient, children }: { queryClient: QueryClie
     session: null,
     recoveryRequired: false,
   }));
+  const [link,setLink] = useState<'pending'|'failed'|'idle'>(() =>
+    new URLSearchParams(window.location.hash.slice(1)).has('connect') ? 'pending' : 'idle');
   const previousUserId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (link !== 'pending') return;
+    let active = true;
+    void connectDevice(supabaseClient).then(
+      () => { if (active) setLink('idle'); },
+      () => { if (active) setLink('failed'); },
+    );
+    return () => { active = false; };
+  }, [link]);
 
   useEffect(() => {
     if (!supabaseClient) return;
@@ -30,7 +42,6 @@ export function AuthProvider({ queryClient, children }: { queryClient: QueryClie
           : event === 'SIGNED_OUT' ? false : current.recoveryRequired,
       }));
     });
-    void connectDevice(supabaseClient).catch(error => setSnapshot(current => ({ ...current, connectionError: error.message })));
     return () => subscription.unsubscribe();
   }, [queryClient]);
 
@@ -68,6 +79,17 @@ export function AuthProvider({ queryClient, children }: { queryClient: QueryClie
       if (error) throw new Error('خروج کامل نشد. دوباره تلاش کن.');
     },
   };
+
+  if (link !== 'idle') return <main className="pace-training" dir="rtl">
+    <section className="pace-training-panel">
+      <h1>اتصال خصوصی Gymrez</h1>
+      {link === 'pending' ? <p role="status">در حال بررسی لینک اتصال دستگاه…</p> : <>
+        <p role="alert">اتصال با این لینک انجام نشد. اینترنت را بررسی کن و لینک خصوصی را دوباره باز کن.</p>
+        <p>با بازگشت، نشست قبلی این مرورگر یا پیش‌نمایش محلی نمایش داده می‌شود.</p>
+        <a className="pace-button pace-button--secondary" href={import.meta.env.BASE_URL}>بازگشت به انتخاب پروفایل</a>
+      </>}
+    </section>
+  </main>;
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -181,3 +181,6 @@ The diary aggregates local meals in the inclusive seven days ending on the selec
 
 ### Wrist completion
 After all rounds, the compact player allows explicit confirmation or cancellation and displays a device-local summary. Uses the existing workout queue and revision checks. Synthetic 240px browser regression covers offline final set, reload, cancellation, completion, reconnect and history on another client. Physical hardware remains unverified.
+
+### Private link entry
+Hold the app shell while an explicit connection link is pending. On failure expose only a generic error and explicit return to the existing session or local preview. Strip even empty fragments before attempting connection. Synthetic browser coverage delays a rejected request with an existing session and verifies no profile reads until explicit return.
