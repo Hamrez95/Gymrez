@@ -187,7 +187,7 @@ function PhotoCompare({scope,day,current,days}:{scope:string;day:string;current:
   const [previous,setPrevious]=useState('');
   const [first,setFirst]=useState('');
   const [second,setSecond]=useState('');
-  const earlier=useQuery({
+  const earlier=useQuery({networkMode:'always',
     queryKey:['device-notebook',scope,previous,'photos'],
     queryFn:async()=>(await db.entries.where('[scope+day]').equals([scope,previous]).toArray()).filter(row=>row.image||row.sealed),
     enabled:Boolean(previous && previous<day),
@@ -215,6 +215,48 @@ function PhotoCompare({scope,day,current,days}:{scope:string;day:string;current:
       <div className="gym-nutrients">{column(previous,earlier.data,first,setFirst)}{column(day,photos,second,setSecond)}</div>)}
   </details>;
 }
+async function mealWeek(scope:string,day:string){
+  const first=new Date(day+'T00:00:00Z');
+  first.setUTCDate(first.getUTCDate()-6);
+  const start=first.toISOString().slice(0,10);
+  const days=new Set<string>();
+  const totals=fields.map(()=>0);
+  // Keep only numeric aggregates in the query cache, never photos or notes.
+  await db.entries.where('[scope+day]').between([scope,start],[scope,day],true,true).each(row=>{
+    const values=row.nutrients;
+    if(!values)return;
+    days.add(row.day);
+    values.forEach((value,i)=>{totals[i]+=value;});
+  });
+  return {start,count:days.size,totals};
+}
+
+function MealWeek({scope,day}:{scope:string;day:string}){
+  const [open,setOpen]=useState(false);
+  const [average,setAverage]=useState(false);
+  const query=useQuery({
+    queryKey:['device-notebook',scope,'meal-week',day],enabled:open,networkMode:'always',gcTime:0,
+    queryFn:()=>mealWeek(scope,day),
+  });
+  const result=query.data;
+  return <details className="gym-meal-week" onToggle={event=>setOpen(event.currentTarget.open)}>
+    <summary>تغذیه در هفت روز منتهی به تاریخ دفتر</summary>
+    {open && (query.isError?<button type="button" onClick={()=>void query.refetch()}>خواندن دوبارهٔ گزارش تغذیه</button>
+      :!result?<p>در حال محاسبه…</p>
+      :!result.count?<p>در این هفت روز وعده‌ای ثبت نشده است.</p>
+      :<>
+        <p>{persianDay.format(new Date(result.start))} تا {persianDay.format(new Date(day))} · {faNumber.format(result.count)} روز دارای وعده</p>
+        <div className="atlas-fields">
+          <button type="button" aria-pressed={!average} onClick={()=>setAverage(false)}>مجموع هفت روز</button>
+          <button type="button" aria-pressed={average} onClick={()=>setAverage(true)}>میانگین روزهای ثبت‌شده</button>
+        </div>
+        <dl className="diary-totals" aria-live="polite">{fields.map((field,i)=>
+          <div key={field}><dt>{field}</dt><dd>{faNumber.format(result.totals[i]/(average?result.count:1))}</dd></div>
+        )}</dl>
+      </>)}
+  </details>;
+}
+
 function DeviceLog({scope}:{scope:string}){
   const [day,setDay]=useState(()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date()));
   const [open,setOpen]=useState(false);
@@ -239,14 +281,14 @@ function DeviceLog({scope}:{scope:string}){
     return ()=>channel.close();
   },[client,scope]);
   // Read only distinct index keys, never blobs from other days.
-  const dates=useQuery({
+  const dates=useQuery({networkMode:'always',
     queryKey:['device-notebook',scope,'days'],enabled:open,gcTime:0,
     queryFn:async()=>{
       const keys=await db.entries.where('[scope+day]').between([scope,''],[scope,'\uffff']).reverse().uniqueKeys();
       return keys.flatMap(key=>Array.isArray(key)&&typeof key[1]==='string'&&Number.isFinite(Date.parse(key[1]+'T00:00:00Z'))?[key[1]]:[]);
     },
   });
-  const rows=useQuery({queryKey,enabled:open,queryFn:()=>db.entries.where('[scope+day]').equals([scope,day]).toArray(),gcTime:0});
+  const rows=useQuery({networkMode:'always',queryKey,enabled:open,queryFn:()=>db.entries.where('[scope+day]').equals([scope,day]).toArray(),gcTime:0});
   // IndexedDB writes must complete even while the browser is offline.
   const change=useMutation({networkMode:'always',mutationFn:async (value:Entry|{before:Entry;after?:Entry})=>{
     if('before' in value) await db.transaction('rw',db.entries,async()=>{
@@ -338,6 +380,7 @@ function DeviceLog({scope}:{scope:string}){
         <div key={field}><dt>{field}</dt><dd>{faNumber.format(entries.reduce((sum,row)=>sum+(row.nutrients?.[i]??0),0))}</dd></div>
       )}</dl>
     </section>}
+    {day && <MealWeek scope={scope} day={day}/>}
     <form ref={formRef} key={editing?.id??String(photo)+day} className="pace-log-form" onSubmit={submit}>
       {editing&&<strong>ویرایش وعده · {editing.title}</strong>}
       <label>{photo?'یادداشت عکس':'نام غذا و مقدار مصرف'}<input name="title" defaultValue={editing?.title} required maxLength={180}/></label>

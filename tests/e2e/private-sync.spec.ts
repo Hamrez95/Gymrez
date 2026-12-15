@@ -404,3 +404,38 @@ for(const changed of [false,true]){
     expect(readings).toHaveLength(1);
   });
 }
+
+test('installed diary reads offline and averages only logged days across a year boundary',async({page,context},info)=>{
+  test.skip(info.project.name!=='pwa-offline','Requires the built service worker');
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+  await page.evaluate(async()=>{
+    await navigator.serviceWorker.ready;
+    if(!navigator.serviceWorker.controller)await new Promise<void>(resolve=>navigator.serviceWorker.addEventListener('controllerchange',()=>resolve(),{once:true}));
+  });
+  await page.locator('.pulse-folder').first().click();
+  const diary=page.locator('#diary summary').first();
+  await diary.click();
+  const date=page.getByLabel('تاریخ دفتر',{exact:true});
+  await context.setOffline(true);
+  for(const [day,value] of [['2024-12-25','99'],['2024-12-26','10'],['2025-01-01','20'],['2025-01-01','5']]){
+    await date.fill(day);
+    await page.getByLabel('نام غذا و مقدار مصرف').fill('آزمایش '+value);
+    const inputs=page.locator('.gym-nutrients input');
+    for(let i=0;i<4;i++)await inputs.nth(i).fill(value);
+    await page.getByRole('button',{name:'ذخیره در دفتر'}).click();
+    await expect(page.locator('#diary article strong').filter({hasText:'آزمایش '+value})).toBeVisible();
+  }
+  await page.reload();
+  await diary.click();
+  await date.fill('2025-01-01');
+  await expect(page.locator('#diary article')).toHaveCount(2);
+  const week=page.locator('.gym-meal-week');
+  await week.locator('summary').click();
+  await expect(week.locator('dd')).toHaveText(Array(4).fill('۳۵'));
+  await week.getByRole('button',{name:'میانگین روزهای ثبت‌شده'}).click();
+  await expect(week.locator('dd')).toHaveText(Array(4).fill('۱۷٫۵'));
+  await week.screenshot({path:info.outputPath('offline-meal-week.png')});
+  await date.fill('2024-12-24');
+  await expect(week).toContainText('وعده‌ای ثبت نشده');
+});
