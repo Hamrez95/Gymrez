@@ -1,3 +1,4 @@
+import { useShellProfile } from '../../app/shellContext';
 import {poseFrames} from './poseFrames';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -42,7 +43,33 @@ export function PosePlayer({ id }: { id:string }) {
   </figure>;
 }
 
-export function MovementAtlas() {
+const availableGear = [...new Set(Object.values(choices).flatMap(group=>Object.keys(group)))];
+
+function readGear(key:string):string[]{
+  try {
+    const saved:unknown=JSON.parse(localStorage.getItem(key)??'[]');
+    return Array.isArray(saved)?availableGear.filter(item=>saved.includes(item)):[];
+  } catch { return []; }
+}
+
+export function MovementAtlas(){
+  const {activeProfile,userId}=useShellProfile();
+  const storageKey='gymrez-atlas-gear:'+JSON.stringify([userId??'guest',activeProfile?.householdId,activeProfile?.id]);
+  return <ScopedAtlas key={storageKey} storageKey={storageKey}/>;
+}
+
+function ScopedAtlas({storageKey}:{storageKey:string}) {
+  const [inventory,setInventory]=useState(()=>readGear(storageKey));
+  const [combined,setCombined]=useState(inventory.length>0);
+  const [saveError,setSaveError]=useState(false);
+  function updateInventory(next:string[]){
+    setInventory(next);
+    try {
+      if(next.length)localStorage.setItem(storageKey,JSON.stringify(next));
+      else localStorage.removeItem(storageKey);
+      setSaveError(false);
+    } catch { setSaveError(true); }
+  }
   const [open,setOpen] = useState(false);
   const [query,setQuery] = useState('');
   const [gear,setGear] = useState('');
@@ -50,7 +77,7 @@ export function MovementAtlas() {
   const [muscle,pick] = useState<Muscle | ''>('');
   const [equipment,equip] = useState('');
   const options = muscle ? Object.entries(choices[muscle]) : [];
-  const matches = options.filter(([key]) => !equipment || key === equipment).flatMap(([,value])=>value);
+  const matches = options.filter(([key]) => combined ? inventory.includes(key) : !equipment || key === equipment).flatMap(([,value])=>value);
   const results = muscle ? catalog.filter(item=>matches.includes(item.id)) : lookup(query,gear);
   function choose(value:Muscle|'') {
     pick(value);
@@ -71,11 +98,20 @@ export function MovementAtlas() {
           <option value="">همهٔ عضلات</option>
           {Object.entries(muscleLabels).map(([id,name])=><option key={id} value={id}>{name}</option>)}
         </select>
-        {muscle && <select aria-label="وسیلهٔ در دسترس" value={equipment} onChange={e=>equip(e.target.value)}>
+        {muscle && !combined && <select aria-label="وسیلهٔ در دسترس" value={equipment} onChange={e=>equip(e.target.value)}>
           <option value="">همهٔ پیشنهادها</option>
           {options.map(([key])=><option key={key}>{key}</option>)}
         </select>}
       </div>
+      {muscle && <>
+        <button type="button" aria-pressed={combined} onClick={()=>setCombined(!combined)}>تجهیزات من · {faNumber.format(inventory.length)}</button>
+        {combined && <div role="group" aria-label="انتخاب چند وسیله">
+          <p>وسایل در دسترس را انتخاب کن. فهرست برای همین پروفایل در این مرورگر می‌ماند.</p>
+          {availableGear.map(item=><button type="button" key={item} aria-pressed={inventory.includes(item)}
+            onClick={()=>updateInventory(inventory.includes(item)?inventory.filter(key=>key!==item):[...inventory,item])}>{item}</button>)}
+          {saveError && <p role="alert">ذخیره در مرورگر ممکن نشد. انتخاب فعلی موقت است.</p>}
+        </div>}
+      </>}
       {!muscle && <div className="atlas-fields">
         <input type="search" aria-label="جستجوی حرکت" placeholder="نام انگلیسی یا کلیدواژه فارسی" value={query} onChange={e => setQuery(e.target.value)}/>
         <select aria-label="تجهیزات در نام حرکت" value={gear} onChange={e => setGear(e.target.value)}>
@@ -86,8 +122,10 @@ export function MovementAtlas() {
       <small role="status">{faNumber.format(results.length)} نتیجه · {muscle?'پیشنهادهای منتخب برای این عضله، برای جست‌وجوی کامل «همهٔ عضلات» را بزن.':'فیلتر تجهیزات بر اساس نام حرکت است'}</small>
       {current ? <div className="pace-training-grid">
         <div>{movementNames[current.id]&&<h3>{movementNames[current.id]}</h3>}<h3 dir="ltr">{current.name}</h3><PosePlayer key={current.id} id={current.id}/></div>
-        <div className="atlas-list" key={[gear,query,muscle,equipment].join(':')} dir={muscle?'rtl':'ltr'}>{results.map(item => <button type="button" key={item.id} aria-pressed={current === item} onClick={() => select(item.id)}>{muscle&&<><strong>{movementNames[item.id]}</strong><small>{options.find(([,ids])=>ids.includes(item.id))?.[0]}</small></>}<bdi dir="ltr">{item.name}</bdi></button>)}</div>
-      </div> : <button type="button" onClick={() => {setGear('');setQuery('');}}>پاک کردن فیلترها</button>}
+        <div className="atlas-list" key={[gear,query,muscle,equipment,combined?inventory.join(','):''].join(':')} dir={muscle?'rtl':'ltr'}>{results.map(item => <button type="button" key={item.id} aria-pressed={current === item} onClick={() => select(item.id)}>{muscle&&<><strong>{movementNames[item.id]}</strong><small>{options.find(([,ids])=>ids.includes(item.id))?.[0]}</small></>}<bdi dir="ltr">{item.name}</bdi></button>)}</div>
+      </div> : muscle && combined ? <p>{inventory.length?'برای این عضله با وسایل انتخابی پیشنهادی نداریم.':'حداقل یک وسیله یا وزن بدن را انتخاب کن.'}
+        <button type="button" onClick={()=>{equip('');setCombined(false);}}>نمایش همهٔ پیشنهادهای این عضله</button>
+      </p> : <button type="button" onClick={() => {setGear('');setQuery('');}}>پاک کردن فیلترها</button>}
     </>}
   </details>;
 }

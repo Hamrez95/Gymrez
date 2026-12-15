@@ -169,3 +169,6 @@ Filter completed sets and the recent-session chart using Persian or English name
 
 ### Encrypted photo privacy
 Manual lock clears decrypted views and pending unlock forms in this page and other same-origin tabs supporting BroadcastChannel. Only a lock signal is sent. Closing comparison clears local views. Each decrypted view expires after two minutes. Plain photos are unaffected. Offline browser regression uses two tabs and an advanced clock.
+
+### Equipment inventory
+Muscle recommendations optionally combine multiple reviewed gear groups. Selections persist locally per account, household and profile. Empty matches remain explicit until the user widens the filter. Browser scenario covers reload, muscle changes and profile separation.
