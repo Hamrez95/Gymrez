@@ -174,3 +174,34 @@ test('Persian measurement validation and same-source trend after reload',async({
   await expect(change).toContainText('۱٫۵ واحد درصد افزایش');
   await page.locator('.pace-body-chart').screenshot({path:info.outputPath('progress-delta.png')});
 });
+
+test('equipment inventory survives reload without silently widening muscle recommendations',async({page},info)=>{
+  const enter=async(profile:string)=>{
+    await page.goto('/');
+    await page.getByRole('button',{name:'ورود به پروفایل '+profile}).click();
+    await page.locator('.pulse-folder').first().click();
+    await page.locator('#atlas summary').first().click();
+    await page.getByLabel('عضلهٔ هدف').selectOption('biceps');
+  };
+  await enter('Ryxy');
+  await page.getByRole('button',{name:/تجهیزات من/}).click();
+  const inventory=page.getByRole('group',{name:'انتخاب چند وسیله'});
+  const results=page.locator('.atlas-list button');
+  await inventory.getByRole('button',{name:'دمبل',exact:true}).click();
+  await inventory.getByRole('button',{name:'دستگاه',exact:true}).click();
+  await expect(results).toHaveCount(5);
+  await expect(results.filter({hasText:'machine biceps curl'})).toHaveCount(1);
+  await page.getByLabel('عضلهٔ هدف').selectOption('abs');
+  await expect(results).toHaveCount(0);
+  await expect(page.getByText(/با وسایل انتخابی پیشنهادی نداریم/)).toBeVisible();
+  await inventory.getByRole('button',{name:'وزن بدن',exact:true}).click();
+  await expect(results).toHaveCount(4);
+  await inventory.screenshot({path:info.outputPath('equipment-selection.png')});
+  await page.reload();
+  await page.locator('#atlas summary').first().click();
+  await page.getByLabel('عضلهٔ هدف').selectOption('biceps');
+  await expect(results).toHaveCount(5);
+  await expect(inventory.getByRole('button',{name:'دمبل',exact:true})).toHaveAttribute('aria-pressed','true');
+  await enter('hamrez95');
+  await expect(page.getByRole('button',{name:/تجهیزات من · ۰/})).toBeVisible();
+});
