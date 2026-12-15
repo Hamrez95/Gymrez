@@ -12,15 +12,15 @@ const userId = '33333333-3333-4333-8333-333333333333';
 const day = { title: 'جلسهٔ آزمایشی', warmup: '', exercises: [{ name: 'پرس آزمایشی', label: 'Synthetic press', sets: 2, target: '8–12', rest: 0, muscles: ['chest'], assists: [] }] };
 type Row = { id: string; profile_id: string; plan_snapshot: Workout; revision: number; status: string };
 
-async function installDevice(context: BrowserContext, records: Map<string, Row>, readings: Record<string, unknown>[], routineDay=day) {
+async function installDevice(context: BrowserContext, records: Map<string, Row>, readings: Record<string, unknown>[], routineDay=day,seedSession=true) {
   let disconnected = false;
   const expiry = Math.floor(Date.now() / 1000) + 86400;
   const token = ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ sub: userId, exp: expiry, role: 'authenticated' })).toString('base64url'), 'synthetic-signature'].join('.');
-  await context.addInitScript(({ token, expiry, userId }) => {
+  await context.addInitScript(({ token, expiry, userId, seedSession }) => {
     const key = 'sb-gymrez-test-auth-token';
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ access_token: token, refresh_token: 'synthetic-refresh', token_type: 'bearer', expires_at: expiry, expires_in: 86400, user: { id: userId, aud: 'authenticated', role: 'authenticated', email: 'synthetic@example.invalid', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' } }));
+    if (seedSession && !localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ access_token: token, refresh_token: 'synthetic-refresh', token_type: 'bearer', expires_at: expiry, expires_in: 86400, user: { id: userId, aud: 'authenticated', role: 'authenticated', email: 'synthetic@example.invalid', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' } }));
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => localStorage.getItem('synthetic-offline') !== 'true' });
-  }, { token, expiry, userId });
+  }, { token, expiry, userId, seedSession });
   await context.route('https://gymrez-test.supabase.co/**', async route => {
     if (disconnected) { await route.abort('internetdisconnected'); return; }
     const request = route.request(), url = new URL(request.url());
@@ -494,5 +494,31 @@ test('slow rejected device link hides prior profiles, scrubs fragment and allows
   expect(privateReads).toBe(0);
   await page.getByRole('link',{name:'بازگشت به انتخاب پروفایل'}).click();
   await expect(enter).toHaveCount(1);
+  expect(attempts).toBe(1);
+});
+
+test('fresh device accepts a synthetic link once and restores the session without the link',async({page,context})=>{
+  await installDevice(context,new Map(),[],day,false);
+  let attempts=0;
+  const email='synthetic@example.invalid';
+  const password=crypto.randomUUID();
+  await context.route('**/auth/v1/token**',async route=>{
+    attempts++;
+    const body=route.request().postDataJSON();
+    if(body.email!==email||body.password!==password)return route.fulfill({status:400,json:{error:'invalid_grant'}});
+    const expires=Math.floor(Date.now()/1000)+3600;
+    const token=['eyJhbGciOiJIUzI1NiJ9',Buffer.from(JSON.stringify({sub:userId,exp:expires,role:'authenticated'})).toString('base64url'),'synthetic-signature'].join('.');
+    await route.fulfill({json:{access_token:token,refresh_token:'synthetic-refresh',expires_in:3600,expires_at:expires,token_type:'bearer',
+      user:{id:userId,email,aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:'2026-01-01T00:00:00Z'}}});
+  });
+  const payload=Buffer.from(JSON.stringify({email,password})).toString('base64url');
+  await page.goto('/#connect='+payload);
+  const signOut=page.getByRole('button',{name:/خروج از حساب/});
+  await expect(signOut).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
+  await expect(page.getByRole('button',{name:/ورود به پروفایل/})).toHaveCount(1);
+  await page.reload();
+  await expect(signOut).toBeVisible();
+  await expect(page.getByRole('button',{name:/ورود به پروفایل/})).toHaveCount(1);
   expect(attempts).toBe(1);
 });
