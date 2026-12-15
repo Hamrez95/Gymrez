@@ -187,3 +187,6 @@ Hold the app shell while an explicit connection link is pending. On failure expo
 
 ### Archive file integrity
 Program files require a PDF header and matching archive SHA-256 before download. Missing files have a status instead of a download action. Retry failed archive reads and downloads in place. Synthetic browser test delays a mismatched HTTP 200 response, then retries with matching bytes.
+
+### Medal progress and earning session
+Time and load progress retain fractional hours and tonnes. Remaining minutes round upward and load uses kg. The first qualifying completed session supplies the title and Tehran date. Streaks show the best run. Regression checks cover threshold boundaries and a reloaded session.

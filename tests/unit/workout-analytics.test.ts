@@ -65,3 +65,15 @@ it('matches a completed round after reordering without mixing profiles, units or
   expect(priorRound([moved],active,{...task,round:3})).toBeUndefined();
   expect(priorRound([moved],active,{...task,exercise:{...curl,label:'machine curl'}})).toBeUndefined();
 });
+
+it('shows partial work and credits the exact crossing session without rounding up',()=>{
+  const first={...workout,started:0,finished:35999999,sets:[{task:0,amount:10,weight:99.9},{task:1,amount:1,weight:0.9}]};
+  const next={...workout,id:'next',day:{...workout.day,title:'Second'},started:36000000,finished:36000001,sets:[{task:0,amount:1,weight:0.1}]};
+  const before=trainingAwards([first]);
+  expect(before.find(g=>g.key==='tonne1')).toMatchObject({value:0.9999,remaining:0.1,earnedAt:undefined});
+  expect(before.find(g=>g.key==='hours10')).toMatchObject({remaining:1,earnedAt:undefined});
+  const after=trainingAwards([next,first]);
+  for(const key of ['hours10','tonne1']){
+    expect(after.find(g=>g.key===key)).toMatchObject({remaining:0,earnedAt:next.finished,sessionTitle:'Second'});
+  }
+});
