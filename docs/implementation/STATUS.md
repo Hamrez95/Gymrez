@@ -190,3 +190,6 @@ Program files require a PDF header and matching archive SHA-256 before download.
 
 ### Medal progress and earning session
 Time and load progress retain fractional hours and tonnes. Remaining minutes round upward and load uses kg. The first qualifying completed session supplies the title and Tehran date. Streaks show the best run. Regression checks cover threshold boundaries and a reloaded session.
+
+### Late private reads
+Use IndexedDB read ordering per scope and resource to reject stale responses after a newer read, local edit, explicit conflict resolution or cache clearance. Regression tests exercise a fully acknowledged set during a slow read, reversed responses and clearing private storage during initial fetch.

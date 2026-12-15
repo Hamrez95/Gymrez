@@ -10,19 +10,41 @@ const notify = () => window.dispatchEvent(new Event('gymrez-sync'));
 const clone = <T>(value: T): T => structuredClone(value);
 const operations = (scope: Scope) => syncDb.operations.where('scope').equals(scopeKey(scope)).sortBy('created');
 
+// One small marker per profile and resource, shared by all tabs. Local writes
+// and logout remove it, even when the pending queue drains before a read ends.
+type ReadOrder = { epoch:string; started:number; applied:number };
+const orderKey = (key:string) => key + ':read-order';
+async function beginRead(scope:Scope,key:string){
+  return syncDb.transaction('rw',syncDb.cache,syncDb.operations,async()=>{
+    const marker=await syncDb.cache.get(orderKey(key));
+    const order=(marker?.value as ReadOrder | undefined) ?? {epoch:crypto.randomUUID(),started:0,applied:0};
+    order.started++;
+    await syncDb.cache.put({key:orderKey(key),scope:scopeKey(scope),value:order});
+    return {epoch:order.epoch,sequence:order.started,queue:(await operations(scope)).map(op=>op.id).join()};
+  });
+}
+
 async function cachedRead<T>(scope: Scope, kind: string, read: () => Promise<T>, merge: (remote: T) => Promise<T> = async value => value): Promise<T> {
   const key = cacheKey(scope, kind);
-  const before = (await operations(scope)).map(op => op.id).join();
   try {
     if (offline()) throw new CloudError('اتصال اینترنت قطع است.', 'transient');
+    const ticket=await beginRead(scope,key);
     const value = await read();
     // Queue merging and cache replacement must share the write transaction.
     return await syncDb.transaction('rw', syncDb.cache, syncDb.operations, async () => {
       const after = (await operations(scope)).map(op => op.id).join();
-      if (before !== after) {
+      const marker=await syncDb.cache.get(orderKey(key));
+      const order=marker?.value as ReadOrder | undefined;
+      if (!order || ticket.epoch!==order.epoch || ticket.sequence<=order.applied) {
+        const current=await syncDb.cache.get(key);
+        if(current)return current.value as T;
+        throw new CloudError('نشست تغییر کرده است. دوباره وارد شو.', 'auth');
+      }
+      if (ticket.queue !== after) {
         const current = await syncDb.cache.get(key);
         if (current) return current.value as T;
       }
+      await syncDb.cache.put({key:orderKey(key),scope:scopeKey(scope),value:{...order,applied:ticket.sequence}});
       const combined = await merge(value);
       await syncDb.cache.put({ key, scope: scopeKey(scope), value: combined });
       return combined;
@@ -90,6 +112,7 @@ async function writeWorkout(scope: Scope, expected: Workout | undefined, next: W
     const updated: Workouts = kind === 'cancel' ? { ...current, active: undefined }
       : local.finished !== undefined ? { active: undefined, history: [local, ...current.history] }
       : { ...current, active: local };
+    await syncDb.cache.delete(orderKey(key));
     await syncDb.cache.put({ ...row, value: updated });
     await syncDb.operations.add({ ...await newOperation(scope, next.id), kind, workout: clone(next), expectedRevision: revision });
   });
@@ -115,6 +138,7 @@ export async function syncSaveMeasurement(scope: Scope, input: Measurement) {
     if (!row) throw new Error('ابتدا اندازه‌ها را با اتصال اینترنت دریافت کن.');
     const measurements = row.value as Measurement[];
     if (measurements.some(item => item.date === entry.date && item.source === entry.source)) throw new Error('برای این تاریخ و منبع قبلاً اندازه ثبت شده است.');
+    await syncDb.cache.delete(orderKey(key));
     await syncDb.cache.put({ ...row, value: [...measurements, entry].sort((a, b) => a.date.localeCompare(b.date)) });
     const id = crypto.randomUUID();
     await syncDb.operations.add({ ...await newOperation(scope, id), kind: 'measurement', measurement: entry, measurementId: id });
@@ -188,6 +212,7 @@ export async function acceptServerVersion(identity: Identity, entity: string) {
         const remaining = (await operations(scope)).filter(op => op.entity !== entity);
         value = mergeWorkouts(remote as Workouts, row?.value as Workouts | undefined, remaining);
       }
+      await syncDb.cache.delete(orderKey(key));
       await syncDb.cache.put({ key, scope: scopeKey(identity), value });
       await syncDb.operations.bulkDelete(pending.map(op => op.id));
     });
