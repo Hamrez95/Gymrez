@@ -65,6 +65,11 @@ export async function readArchive(profileId: string) {
   });
 }
 
+async function pdfDigest(bytes:Uint8Array<ArrayBuffer>){
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+
 export async function prepareArchive(file: File, profileId: string, profileName: string, expectedUserId: string | null = null) {
   if (file.size > maxImportBytes) throw new Error('حجم فایل باید کمتر از ۳۲ مگابایت باشد.');
   let bundle: z.infer<typeof bundleSchema>;
@@ -87,7 +92,7 @@ export async function prepareArchive(file: File, profileId: string, profileName:
     if (new TextDecoder().decode(bytes.subarray(0, 5)) !== '%PDF-') {
       throw new Error('یکی از فایل‌های PDF بایگانی معتبر نیست.');
     }
-    const id = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), byte => byte.toString(16).padStart(2, '0')).join('');
+    const id = await pdfDigest(bytes);
     return { ...entry, profileId, id, pdf: new Blob([bytes], { type: 'application/pdf' }) };
   }));
   return { profileId, expectedUserId, documents, measurements: bundle.measurements };
@@ -153,7 +158,11 @@ export async function downloadProgram(document: ProgramDocument) {
     pdf = result.data;
   }
   if (!pdf.size) throw new Error('فایل PDF هنوز منتقل نشده است.');
-  const href = URL.createObjectURL(pdf);
+  const bytes=new Uint8Array(await pdf.arrayBuffer());
+  if(new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-' || await pdfDigest(bytes)!==document.id.toLowerCase()){
+    throw new Error('فایل دریافتی با نسخهٔ ثبت‌شده مطابقت ندارد.');
+  }
+  const href = URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
   const link = window.document.createElement('a');
   link.href = href;
   link.download = document.filename;
