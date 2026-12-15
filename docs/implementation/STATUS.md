@@ -172,3 +172,6 @@ Manual lock clears decrypted views and pending unlock forms in this page and oth
 
 ### Equipment inventory
 Muscle recommendations optionally combine multiple reviewed gear groups. Selections persist locally per account, household and profile. Empty matches remain explicit until the user widens the filter. Browser scenario covers reload, muscle changes and profile separation.
+
+### Equipment-aware routine substitutions
+Starter previews use the current profile inventory for reviewed primary-equipment pairs only. Explicit selection updates the draft, including a return to the original movement when equipment changes. No automatic changes to active or imported sessions. Browser checks cover selection, reverse suggestion and resume.

@@ -1,12 +1,12 @@
 import { Awards, LoadTools } from "./GymTools";
 import { Notebook } from "./Notebook";
-import { MovementAtlas } from './MovementAtlas';
+import { MovementAtlas, useEquipment } from './MovementAtlas';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { findArt } from './atlas';
 import {routineSlot, useRoutineDefaults} from './useRoutineDefaults';
-import { adjust, alternative, routineOrder, sessionDay } from './substitutions';
+import { adjust, alternative, gearSuggestion, routineOrder, sessionDay } from './substitutions';
 import { starter } from './routine';
 import { Icon } from '../../shared/design/Icon';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -27,6 +27,13 @@ const restLabel = (exercise: Exercise) => exercise.restTo ? `${number(exercise.r
 
 export function TrainingPage({ profileId }: { profileId: string }) {
   const { activeProfile,userId } = useShellProfile();
+  const storageKey='gymrez-atlas-gear:'+JSON.stringify([userId??'guest',activeProfile?.householdId,profileId]);
+  return <ScopedTraining key={storageKey} storageKey={storageKey} profileId={profileId}/>;
+}
+
+function ScopedTraining({profileId,storageKey}:{profileId:string;storageKey:string}){
+  const {activeProfile,userId}=useShellProfile();
+  const equipment=useEquipment(storageKey);
   const [savedAction, setSavedAction] = useState(0);
   const [finishedId, setFinishedId] = useState<string>();
   const archive = useQuery({ queryKey: archiveKey(profileId), queryFn: () => readArchive(profileId) });
@@ -55,6 +62,10 @@ export function TrainingPage({ profileId }: { profileId: string }) {
   const original=source?.exercises[position];
   const option=current===starter && original ? alternative(original) : undefined;
   const replaced=indices.includes(position);
+  const suggested = !activeProfile || !layout || !source ? [] : layout.positions.flatMap((id,index)=>{
+    const candidate=gearSuggestion(source.exercises[id],equipment.inventory,indices.includes(id));
+    return candidate ? [{id,index,...candidate}] : [];
+  });
   const exercise = selected?.exercises[focus] ?? selected?.exercises[0];
   const active = workouts.data?.active;
   const preview = params.has('day') && params.get('preview') === '1';
@@ -127,6 +138,17 @@ export function TrainingPage({ profileId }: { profileId: string }) {
         <div className="pace-training-grid pulse-preview">
           <div className="pace-training-panel">
             <details><summary>گرم‌کردن</summary><p>{selected.warmup}</p></details>
+            {!active && suggested.length>0 && <details className="gym-adjust gym-suggestions">
+              <summary>پیشنهاد براساس تجهیزات من · {number(suggested.length)}</summary>
+              <p>وسیلهٔ اصلی بررسی شده است. پیش از شروع، لوازم جانبی و دستگاه دقیق را هم بررسی کن.</p>
+              {suggested.map(({id,index,from,to,gear})=><div key={id}>
+                <span>{from} · {gear}</span>
+                <Button variant="secondary" disabled={locked} onClick={()=>{
+                  defaults.edit({indices:indices.includes(id)?indices.filter(i=>i!==id):[...indices,id]});
+                  setFocus(index);
+                }}>انتخاب {to}</Button>
+              </div>)}
+            </details>}
             <ol id="pulse-list" className="pace-exercise-list">
               {selected.exercises.map((item, i) => <li key={item.name}>
                 <button aria-pressed={i === focus} onClick={() => {setFocus(i);if(matchMedia('(max-width: 760px)').matches) document.getElementById('pulse-demo')?.scrollIntoView({block:'start'});}} type="button">
@@ -179,7 +201,7 @@ export function TrainingPage({ profileId }: { profileId: string }) {
         {plan.guide.length > 0 && <details className="pace-training-panel"><summary>راهنمای اجرای برنامه</summary><ul>{plan.guide.map(step => <li key={step}>{step}</li>)}</ul></details>}
       </> : archive.isSuccess && workouts.isSuccess && <div className="pace-training-panel"><p>برنامه‌ای برای نمایش وجود ندارد.</p><Link to="/programs">رفتن به برنامه‌ها</Link></div>}
     {!(active && !preview && params.get('watch')==='1') && <>
-    <MovementAtlas key={profileId} />
+    <MovementAtlas {...equipment} />
     <LoadTools />
     <Notebook />
     {workouts.isSuccess && <Awards history={workouts.data.history} />}

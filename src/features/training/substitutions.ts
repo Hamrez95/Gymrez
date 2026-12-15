@@ -80,3 +80,33 @@ export function routineOrder(day:TrainingDay, saved?:number[]){
   }
   return {positions:expand(order),move};
 }
+
+// Primary equipment only. Skip pairs that need the same category, ambiguous
+// equipment or cardio machines that the inventory cannot distinguish.
+const pairGear:Record<string,[string,string]>={
+  'Incline dumbbell press':['دمبل','دستگاه'],
+  'Incline chest press machine':['دستگاه','دمبل'],
+  'Leg press':['دستگاه','دمبل'],
+  'Reverse pec deck':['دستگاه','سیم‌کش'],
+  'Cable rear delt fly':['سیم‌کش','دستگاه'],
+  'Hammer curl':['دمبل','سیم‌کش'],
+  'Dumbbell overhead tricep extension':['دمبل','هالتر'],
+  'Dumbbell romanian deadlift':['دمبل','هالتر'],
+  'Machine shoulder press':['دستگاه','دمبل'],
+  'Cable lateral raise':['سیم‌کش','دستگاه'],
+  'Dumbbell reverse curl':['دمبل','هالتر'],
+  'Straight arm pulldown':['سیم‌کش','دمبل'],
+  'Cable fly':['سیم‌کش','دمبل'],
+  'Cable curl':['سیم‌کش','دستگاه'],
+  'Rope tricep pushdown':['سیم‌کش','دستگاه'],
+};
+
+export function gearSuggestion(item:Exercise,inventory:string[],swapped:boolean){
+  const pair=pairGear[item.label];
+  if(!pair||!inventory.length)return;
+  const [current,gear]=swapped?[pair[1],pair[0]]:pair;
+  if(inventory.includes(current)||!inventory.includes(gear))return;
+  const other=alternative(item);
+  if(!other)return;
+  return {from:swapped?other.name:item.name,to:swapped?item.name:other.name,gear};
+}
