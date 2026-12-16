@@ -195,3 +195,56 @@ it('preserves a different queued session when resolving a completed workout agai
   expect((await active()).id).toBe(second.id);
   expect((await pendingOperations(scope)).map(op => op.entity)).toEqual([second.id]);
 });
+
+it('retains a set when the entire write and acknowledgement happen during a slow read',async()=>{
+  await downloadBaseline();
+  await syncStartWorkout(scope,'document',day);
+  online=true;
+  await drainQueue(scope);
+  const old=structuredClone(records[0]);
+  let release!:()=>void;
+  transport.workouts.mockImplementationOnce(()=>new Promise(resolve=>{
+    release=()=>resolve({active:old,history:[]});
+  }));
+  const slow=syncReadWorkouts(scope);
+  await vi.waitFor(()=>expect(release).toBeDefined());
+  await syncUpdateWorkout(scope,old,{sets:[{task:0,amount:9}]});
+  await drainQueue(scope);
+  expect(await pendingOperations(scope)).toHaveLength(0);
+  release();
+  expect((await slow).active?.sets[0].amount).toBe(9);
+  online=false;
+  syncDb.close();await syncDb.open();
+  expect((await active()).sets[0].amount).toBe(9);
+});
+
+it('does not repopulate private storage after logout during the first read',async()=>{
+  online=true;
+  let release!:()=>void;
+  transport.measurements.mockImplementationOnce(()=>new Promise(resolve=>{
+    release=()=>resolve([{date:'2025-01-01',source:'Synthetic',weight:70}]);
+  }));
+  const slow=syncReadMeasurements(scope);
+  await vi.waitFor(()=>expect(release).toBeDefined());
+  await clearPrivateCache(scope.userId);
+  release();
+  await expect(slow).rejects.toMatchObject({kind:'auth'});
+  expect(await syncDb.cache.count()).toBe(0);
+});
+
+it('keeps the newer measurement response when two tabs finish in reverse order',async()=>{
+  online=true;
+  let release!:()=>void;
+  transport.measurements.mockImplementationOnce(()=>new Promise(resolve=>{
+    release=()=>resolve([]);
+  }));
+  const slow=syncReadMeasurements(scope);
+  await vi.waitFor(()=>expect(release).toBeDefined());
+  const newer=[{date:'2025-01-01',source:'Synthetic',weight:70}];
+  transport.measurements.mockResolvedValueOnce(newer);
+  expect(await syncReadMeasurements(scope)).toEqual(newer);
+  release();
+  expect(await slow).toEqual(newer);
+  online=false;
+  expect(await syncReadMeasurements(scope)).toEqual(newer);
+});
