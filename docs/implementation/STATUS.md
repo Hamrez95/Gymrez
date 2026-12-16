@@ -193,3 +193,7 @@ Time and load progress retain fractional hours and tonnes. Remaining minutes rou
 
 ### Late private reads
 Use IndexedDB read ordering per scope and resource to reject stale responses after a newer read, local edit, explicit conflict resolution or cache clearance. Regression tests exercise a fully acknowledged set during a slow read, reversed responses and clearing private storage during initial fetch.
+
+## 2026-12-17 · Offline profile access
+
+Refresh choices on reconnect. A confirmed membership removal narrows the offline list and an authorization denial clears it. Pending writes are untouched. Synthetic browser coverage checks removal and HTTP 403 after a successful read, offline restart, and restoration on reconnect. A disconnected device cannot observe a new revocation until it contacts the server.

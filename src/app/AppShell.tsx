@@ -33,10 +33,19 @@ export function AppShell() {
   const navigate = useNavigate();
   const userProfiles = useQuery({
     queryKey: ['gymrez', userId, 'profiles'],
+    refetchOnReconnect: false,
     queryFn: () => listAccessibleProfiles(supabaseClient!, userId!),
     enabled: !guestMode && status === 'signedIn' && runtimeConfig.mode === 'supabase' && Boolean(userId),
   });
-  const profiles = guestMode ? GUEST_PROFILES : userProfiles.data ?? EMPTY_PROFILES;
+  // The query manager can start online even when the browser boots offline.
+  const refreshProfiles = userProfiles.refetch;
+  useEffect(() => {
+    if (guestMode || status !== 'signedIn' || !userId || runtimeConfig.mode !== 'supabase') return;
+    const reconnect = () => { void refreshProfiles({ cancelRefetch: false }); };
+    window.addEventListener('online', reconnect);
+    return () => window.removeEventListener('online', reconnect);
+  }, [guestMode, status, userId, refreshProfiles]);
+  const profiles = guestMode ? GUEST_PROFILES : userProfiles.isError ? EMPTY_PROFILES : userProfiles.data ?? EMPTY_PROFILES;
   const profileIdentity = guestMode ? 'guest' : userId;
   const routeProfileId = location.pathname.match(/^\/dashboard\/([^/]+)\/?$/)?.[1] ?? null;
   const selectedProfileId = selection?.userId === profileIdentity ? selection.profileId : null;

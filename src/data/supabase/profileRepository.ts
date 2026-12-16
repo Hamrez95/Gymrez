@@ -11,29 +11,37 @@ export async function listAccessibleProfiles(client: GymrezClient, userId: strin
     if (cached) return cached;
     throw new Error('برای دریافت اولیهٔ پروفایل‌ها به اینترنت وصل شو.');
   }
-  const { data: memberships, error: membershipError } = await client
+  const { data: memberships, error: membershipError, status: membershipStatus } = await client
     .from('household_members')
     .select('household_id')
     .eq('user_id', userId);
   if (membershipError) {
-    const error = cloudError(membershipError, 'دریافت workspaceهای مجاز انجام نشد.');
+    const error = cloudError({ ...membershipError, status: membershipStatus }, 'دریافت workspaceهای مجاز انجام نشد.');
+    if (error.kind === 'auth') await rememberProfiles(userId, []);
     const cached = error.kind === 'transient' ? await cachedProfiles(userId) : undefined;
     if (cached) return cached;
     throw error;
   }
 
   const householdIds = [...new Set((memberships ?? []).map(row => row.household_id))];
-  if (householdIds.length === 0) return [];
+  if (!householdIds.length) {
+    await rememberProfiles(userId, []);
+    return [];
+  }
+  // Restrict offline fallback even if the next request fails.
+  const previous = await cachedProfiles(userId);
+  const allowed = previous?.filter(profile => householdIds.includes(profile.householdId));
+  if (allowed && allowed.length !== previous?.length) await rememberProfiles(userId, allowed);
 
-  const { data, error } = await client
+  const { data, error, status } = await client
     .from('profiles')
     .select('id, household_id, display_name')
     .in('household_id', householdIds)
     .order('display_name', { ascending: true });
   if (error) {
-    const failure = cloudError(error, 'دریافت پروفایل‌های مجاز انجام نشد.');
-    const cached = failure.kind === 'transient' ? await cachedProfiles(userId) : undefined;
-    if (cached) return cached;
+    const failure = cloudError({ ...error, status }, 'دریافت پروفایل‌های مجاز انجام نشد.');
+    if (failure.kind === 'auth') await rememberProfiles(userId, []);
+    if (failure.kind === 'transient' && allowed) return allowed;
     throw failure;
   }
 

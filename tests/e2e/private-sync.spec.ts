@@ -559,3 +559,31 @@ test('programs reject mismatched PDF bytes and retry without blocking the starte
   expect((await downloaded).suggestedFilename()).toBe('sample.pdf');
   expect(calls).toBe(2);
 });
+
+for (const reason of ['membership removed', 'profile denied']) {
+  test(reason + ' clears offline choices until access returns', async ({ context, page }) => {
+    const disconnect = await installDevice(context, new Map(), []);
+    let revoked = false;
+    const removed = reason === 'membership removed';
+    const table = removed ? 'household_members' : 'profiles';
+    await context.route('**/rest/v1/' + table + '**', async route => {
+      if (!revoked) return route.fallback();
+      if (removed) return route.fulfill({ status: 200, json: [] });
+      return route.fulfill({ status: 403, json: { message: 'synthetic refusal' } });
+    });
+    const enter = page.getByRole('button', { name: /ورود به پروفایل/ });
+    const empty = page.getByText('برای این حساب workspace فعالی پیدا نشد.');
+    await page.goto('/');
+    await expect(enter).toHaveCount(1);
+    revoked = true;
+    await page.reload();
+    await expect(removed ? empty : page.getByRole('button', { name: 'تلاش دوباره برای دریافت پروفایل‌ها' })).toBeVisible({ timeout: 12000 });
+    await disconnect(page, true);
+    await page.reload();
+    await expect(empty).toBeVisible();
+    await expect(enter).toHaveCount(0);
+    revoked = false;
+    await disconnect(page, false);
+    await expect(enter).toHaveCount(1);
+  });
+}
