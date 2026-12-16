@@ -587,3 +587,27 @@ for (const reason of ['membership removed', 'profile denied']) {
     await expect(enter).toHaveCount(1);
   });
 }
+
+test('losing the selected profile never silently switches the workout owner', async ({ context, page }) => {
+  const disconnect = await installDevice(context, new Map(), []);
+  let replaced = false;
+  await context.route('**/rest/v1/profiles**', async route => {
+    if (!replaced) return route.fallback();
+    await route.fulfill({ json: [{
+      id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', household_id: householdId, display_name: 'آزمایشی دوم',
+    }] });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /ورود به پروفایل/ }).click();
+  await expect(page.locator('.pulse-folder')).toHaveCount(1);
+  await disconnect(page, true);
+  replaced = true;
+  await disconnect(page, false);
+  const choose = page.getByRole('link', { name: 'انتخاب پروفایل دیگر' });
+  await expect(choose).toBeVisible();
+  await expect(page.locator('.pulse-folder')).toHaveCount(0);
+  await page.reload();
+  await choose.click();
+  await expect(page.getByRole('button', { name: /ورود به پروفایل/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /آزمایشی دوم/ })).toBeVisible();
+});

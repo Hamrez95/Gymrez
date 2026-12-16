@@ -49,7 +49,10 @@ export function AppShell() {
   const profileIdentity = guestMode ? 'guest' : userId;
   const routeProfileId = location.pathname.match(/^\/dashboard\/([^/]+)\/?$/)?.[1] ?? null;
   const selectedProfileId = selection?.userId === profileIdentity ? selection.profileId : null;
-  const activeProfile = profiles.find(profile => profile.id === routeProfileId)
+  const requestedId = routeProfileId ?? selectedProfileId;
+  const activeProfile = !guestMode && requestedId
+    ? profiles.find(profile => profile.id === requestedId) ?? null
+    : profiles.find(profile => profile.id === routeProfileId)
     ?? profiles.find(profile => profile.id === selectedProfileId)
     ?? profiles[0]
     ?? null;
