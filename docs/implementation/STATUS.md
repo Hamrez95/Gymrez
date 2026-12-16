@@ -197,3 +197,7 @@ Use IndexedDB read ordering per scope and resource to reject stale responses aft
 ## 2026-12-17 · Offline profile access
 
 Refresh choices on reconnect. A confirmed membership removal narrows the offline list and an authorization denial clears it. Pending writes are untouched. Synthetic browser coverage checks removal and HTTP 403 after a successful read, offline restart, and restoration on reconnect. A disconnected device cannot observe a new revocation until it contacts the server.
+
+## 2026-12-17 · Explicit profile selection
+
+When a selected private profile disappears on reconnect, stop the protected view and offer the chooser. A synthetic browser test covers replacement, reload and explicit return to the chooser. Guest routine shortcuts are unchanged.
