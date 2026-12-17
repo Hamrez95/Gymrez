@@ -690,3 +690,25 @@ test('progress windows count calendar days ending at the latest reading', async 
     await expect(dates.last()).toHaveAttribute('aria-pressed','true');
   }
 });
+
+test('reset one routine field while retaining the other through reload', async ({page}) => {
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+  await page.locator('.pulse-folder').first().click();
+  const panel=page.locator('details.gym-adjust').filter({hasText:'تنظیم همین جلسه'}).first();
+  const sets=panel.getByLabel('تعداد نوبت‌ها',{exact:true});
+  const rest=panel.getByLabel('استراحت (ثانیه)',{exact:true});
+  await panel.locator('summary').click();
+  const initial=await sets.inputValue();
+  await sets.selectOption(initial==='6'?'5':'6');
+  await rest.selectOption('240');
+  await panel.getByRole('button',{name:'بازنشانی تعداد نوبت‌ها'}).click();
+  await expect(sets).toHaveValue(initial);
+  await expect(rest).toHaveValue('240');
+  await page.getByRole('button',{name:'ذخیره برای دفعات بعد'}).click();
+  await expect(page.getByText('تنظیمات ذخیره‌شدهٔ این روز فعال است.',{exact:false})).toBeVisible();
+  await page.reload();
+  await panel.locator('summary').click();
+  await expect(sets).toHaveValue(initial);
+  await expect(rest).toHaveValue('240');
+});

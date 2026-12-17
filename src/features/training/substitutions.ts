@@ -36,6 +36,20 @@ export function alternative(item:Exercise):Exercise|undefined{
   return {...item,label,name,target,note:'جایگزین این جلسه برای '+item.name};
 }
 export type Adjustments=Record<number,{sets?:number;rest?:number}>;
+export function resetAdjustment(day:TrainingDay,changes:Adjustments,index:number,field:'sets'|'rest'){
+  const group=day.exercises[index]?.group?.[0];
+  const next={...changes};
+  day.exercises.forEach((item,i)=>{
+    if(i!==index && !(field==='sets' && group && item.group?.[0]===group)) return;
+    if(!next[i]) return;
+    const remaining={...next[i]};
+    delete remaining[field];
+    if(Object.keys(remaining).length) next[i]=remaining;
+    else delete next[i];
+  });
+  return next;
+}
+
 export function adjust(day:TrainingDay,changes:Adjustments,index:number,field:'sets'|'rest',value:number){
   const source=day.exercises[index];
   if(!source || !Number.isInteger(value) || (field==='sets'?value<1||value>10:value<0||value>600)) return changes;

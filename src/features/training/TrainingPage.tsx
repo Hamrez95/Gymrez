@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { findArt } from './atlas';
 import {routineSlot, useRoutineDefaults} from './useRoutineDefaults';
-import { adjust, alternative, gearSuggestion, routineOrder, sessionDay } from './substitutions';
+import { resetAdjustment, adjust, alternative, gearSuggestion, routineOrder, sessionDay } from './substitutions';
 import { starter } from './routine';
 import { Icon } from '../../shared/design/Icon';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -196,6 +196,11 @@ function ScopedTraining({profileId,storageKey}:{profileId:string;storageKey:stri
                     setFocus(destination.focus);
                   }}>{step===-1?'یک جایگاه بالاتر':'یک جایگاه پایین‌تر'}</Button>;
                 })}</div>
+                <div>{(['sets','rest'] as const).map(field=>changes[position]?.[field]!==undefined &&
+                  <Button key={field} type="button" disabled={locked} variant="secondary"
+                    onClick={()=>defaults.edit({changes:resetAdjustment(source,changes,position,field)})}>
+                    {field==='sets'?'بازنشانی تعداد نوبت‌ها':'بازنشانی استراحت'}
+                  </Button>)}</div>
                 <div>{(['sets','rest'] as const).map(field=>{
                   const label=field==='sets'?'تعداد نوبت‌ها':'استراحت (ثانیه)';
                   const values=field==='sets'?Array.from({length:10},(_,i)=>i+1):[...new Set([0,15,20,30,45,60,75,90,120,150,180,240,300,original.rest])].sort((a,b)=>a-b);

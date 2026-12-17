@@ -217,3 +217,7 @@ Persian date heading and day shortcuts use Tehran today and calendar-day arithme
 ## 2026-12-17 · Progress chart ranges
 
 30 and 90 calendar days end at the last available reading for the selected metric, including that day. All history remains available. Synthetic browser checks cover both cutoffs across a year boundary.
+
+## 2026-12-17 · Selective routine reset
+
+Restore set counts or rest independently without dropping exercise order, substitutions or other edits. Shared set counts reset across the superset. Test the saved result after reload.
