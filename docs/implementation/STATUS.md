@@ -205,3 +205,7 @@ When a selected private profile disappears on reconnect, stop the protected view
 ## 2026-12-17 · Membership refresh
 
 An empty private chooser can recheck membership after an invitation without signing out. During a slow refresh the loading status replaces the action. Synthetic browser coverage checks two membership reads and entry into the routine list.
+
+## 2026-12-17 · Offline installation recovery
+
+First registration and installation failures surface a Persian retry action without leaving the active page. A production browser test requests a missing worker script, retries registration and reloads the chooser offline. This covers one failure mode of the readiness wait, not every possible timeout.
