@@ -18,6 +18,7 @@ export function ProfileChooser() {
       {!profilesPending && !profilesError && profiles.length === 0 && <Card>
         <p>برای این حساب workspace فعالی پیدا نشد.</p>
         <p className="pace-demo-note">عضویت فقط از مسیر دعوت و راه‌اندازی امن انجام می‌شود؛ از این صفحه نمی‌توان حساب یا workspace ساخت.</p>
+        <Button type="button" onClick={retryProfiles}>بررسی دوبارهٔ عضویت</Button>
       </Card>}
       {profiles.map(profile => <Card key={profile.id} className="pace-profile-card">
         <ProfileAvatar profile={profile} hero />

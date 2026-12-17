@@ -201,3 +201,7 @@ Refresh choices on reconnect. A confirmed membership removal narrows the offline
 ## 2026-12-17 · Explicit profile selection
 
 When a selected private profile disappears on reconnect, stop the protected view and offer the chooser. A synthetic browser test covers replacement, reload and explicit return to the chooser. Guest routine shortcuts are unchanged.
+
+## 2026-12-17 · Membership refresh
+
+An empty private chooser can recheck membership after an invitation without signing out. During a slow refresh the loading status replaces the action. Synthetic browser coverage checks two membership reads and entry into the routine list.
