@@ -457,6 +457,17 @@ test('installed diary reads offline and averages only logged days across a year 
   await diary.click();
   await date.fill('2025-01-01');
   await expect(page.locator('#diary article')).toHaveCount(2);
+  const days=page.getByRole('group',{name:'مرور روزهای دفتر'});
+  await days.getByText('روز قبل').click();
+  await expect(date).toHaveValue('2024-12-31');
+  await expect(page.locator('#diary article')).toHaveCount(0);
+  await days.getByText('روز بعد').click();
+  await expect(date).toHaveValue('2025-01-01');
+  await expect(days).toContainText('۱۴۰۳');
+  await expect(page.locator('#diary article')).toHaveCount(2);
+  await days.getByText('امروز').click();
+  await expect(date).toHaveValue(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date()));
+  await date.fill('2025-01-01');
   const week=page.locator('.gym-meal-week');
   await week.locator('summary').click();
   await expect(week.locator('dd')).toHaveText(Array(4).fill('۳۵'));
