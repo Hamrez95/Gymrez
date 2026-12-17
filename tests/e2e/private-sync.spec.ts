@@ -670,3 +670,23 @@ test('recover from a missing worker script without leaving the chooser', async (
   await page.reload();
   await expect(profiles).toHaveCount(2);
 });
+
+test('progress windows count calendar days ending at the latest reading', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+  await page.getByRole('link',{name:'پیشرفت',exact:true}).click();
+  for (const date of ['2024-11-01','2024-12-31','2025-01-01','2025-01-30']) {
+    await page.getByRole('button',{name:'ثبت اندازه‌گیری جدید'}).click();
+    await page.locator('input[name="date"]').fill(date);
+    await page.getByRole('textbox',{name:'وزن · کیلوگرم',exact:true}).fill('72');
+    await page.getByRole('button',{name:'ذخیرهٔ اندازه‌گیری'}).click();
+    await expect(page.locator('input[name="date"]')).toHaveCount(0);
+  }
+  const filters=page.getByRole('group',{name:'بازهٔ نمودار'});
+  const dates=page.locator('.pace-chart-dates button');
+  for (const [label,count] of [['۳۰ روز',2],['۹۰ روز',3],['همه',4]] as const) {
+    await filters.getByRole('button',{name:label,exact:true}).click();
+    await expect(dates).toHaveCount(count);
+    await expect(dates.last()).toHaveAttribute('aria-pressed','true');
+  }
+});

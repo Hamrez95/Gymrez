@@ -47,10 +47,16 @@ export function BodyProgress({ profileId }: { profileId: string }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [selectedDate, setSelectedDate] = useState('');
+  const [range, setRange] = useState(0);
   const points = readings.flatMap(entry => {
     const value = metricValue(entry, metric);
     return value === undefined ? [] : [{ value, date: entry.date, source: entry.source }];
   });
+
+  const end = points.at(-1)?.date;
+  const visiblePoints = range && end
+    ? points.filter(point => Date.parse(end) - Date.parse(point.date) < range * 86400000)
+    : points;
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -105,7 +111,17 @@ export function BodyProgress({ profileId }: { profileId: string }) {
         <div className="pace-workout-tabs" aria-label="شاخص نمودار" role="group">
           {chartMetrics.map(field => <Button type="button" key={field} variant={metric === field ? 'primary' : 'secondary'} aria-pressed={metric === field} onClick={() => { setMetric(field); setSelectedDate(''); }}>{metrics[field][0]}</Button>)}
         </div>
-        <TrendChart points={points} metric={metric} selectedDate={selectedDate} onSelect={setSelectedDate} />
+        {end && <>
+          <div className="pace-workout-tabs" role="group" aria-label="بازهٔ نمودار">
+            {[30, 90, 0].map(days => <Button key={days} type="button"
+              variant={range === days ? 'primary' : 'secondary'} aria-pressed={range === days}
+              onClick={() => { setRange(days); setSelectedDate(''); }}>
+              {days ? faNumber.format(days) + ' روز' : 'همه'}
+            </Button>)}
+          </div>
+          <p role="status">{faNumber.format(visiblePoints.length)} اندازه‌گیری تا {faDate.format(new Date(end))}</p>
+        </>}
+        <TrendChart points={visiblePoints} metric={metric} selectedDate={selectedDate} onSelect={setSelectedDate} />
       </div>
       <div className="pace-training-panel">
         <h2>اندازه‌گیری‌های من</h2>

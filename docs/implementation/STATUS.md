@@ -213,3 +213,7 @@ First registration and installation failures surface a Persian retry action with
 ## 2026-12-17 · Notebook day navigation
 
 Persian date heading and day shortcuts use Tehran today and calendar-day arithmetic. Navigation stays locked while editing or saving. Production offline browser coverage includes the December–January transition, restoring saved meals and returning to today.
+
+## 2026-12-17 · Progress chart ranges
+
+30 and 90 calendar days end at the last available reading for the selected metric, including that day. All history remains available. Synthetic browser checks cover both cutoffs across a year boundary.
