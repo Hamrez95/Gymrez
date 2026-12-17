@@ -394,7 +394,7 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
       {task && <form hidden={compact&&rest>0} className="pace-log-form" key={[workout.sets.length, previous?.amount, previous?.weight, workout.sets.at(-1)?.amount, workout.sets.at(-1)?.weight].join(':')} onSubmit={save}>
 
         {previous && <p className="pace-previous-set">{reference ? 'ست ' + number(task.round) + ' در ' + faDate.format(reference.started) : 'ست قبلی همین جلسه'} · {number(previous.amount)} {task.exercise.unit === 'seconds' ? 'ثانیه' : 'تکرار'}{task.exercise.unit === 'reps' && previous.weight !== undefined && <> × {number(previous.weight)} کیلوگرم</>}</p>}
-        <Counter label={task.exercise.unit==='seconds'?'زمان (ثانیه)':'تکرار'} name="amount" value={previous?.amount} />
+        <Counter label={task.exercise.unit==='seconds'?'زمان (ثانیه)':'تکرار'} name="amount" target={task.exercise.unit==='reps'?task.exercise.target:undefined} value={previous?.amount} />
         {task.exercise.unit === 'reps' && <>
           <Counter label="وزنه (کیلوگرم)" name="weight" value={previous?.weight} />
           <label>تکرار مانده (RIR)<SetInput name="rir" min={0} max={10} /></label>
@@ -409,16 +409,25 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
   </div>;
 }
 
-function Counter({label,name,value}:{label:string;name:string;value?:number}){
+function repChoices(target:string){
+  const normalized=target.replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16)).trim();
+  const match=/^(\d+)(?:\s*[-–]\s*(\d+))?(?:\s+تکرار)?$/.exec(normalized);
+  if(!match) return [];
+  const low=Number(match[1]), high=Number(match[2]??match[1]);
+  if(low<1 || high>500 || high<low) return [];
+  return low===high?[low]:[low,high];
+}
+
+function Counter({label,name,value,target}:{target?:string;label:string;name:string;value?:number}){
   const weight=name==='weight';
   const min=weight?0:1;
   const max=weight?1000:label==='تکرار'?500:7200;
   return <div className="pulse-counter"><label htmlFor={'pulse-'+name}>{label}</label>
-    <SetInput name={name} label={label} min={min} max={max} value={value} />
+    <SetInput name={name} label={label} min={min} max={max} value={value} target={target} />
   </div>;
 }
 
-function SetInput({name,label,min,max,value}:{name:string;label?:string;min:number;max:number;value?:number}){
+function SetInput({name,label,min,max,value,target}:{target?:string;name:string;label?:string;min:number;max:number;value?:number}){
   const [raw,setRaw]=useState(value?.toString()??'');
   const weight=name==='weight';
   const valid=(weight ? /^\d+(?:\.\d)?$/ : /^\d+$/).test(raw) && Number(raw)>=min && Number(raw)<=max;
@@ -445,6 +454,9 @@ function SetInput({name,label,min,max,value}:{name:string;label?:string;min:numb
     {label?<div dir="ltr"><button type="button" aria-label={'کاهش '+label} onClick={()=>adjust(-1)}>−</button>
       {input}
       <button type="button" aria-label={'افزایش '+label} onClick={()=>adjust(1)}>+</button></div>:input}
+    {target && repChoices(target).map(count=><button type="button" key={count}
+      style={{minHeight:44,paddingInline:12}} aria-pressed={valid && Number(raw)===count}
+      onClick={()=>setRaw(String(count))}>انتخاب {number(count)} تکرار</button>)}
     {invalid&&<small role="alert" id={'error-'+name}>{message}</small>}
   </>;
 }

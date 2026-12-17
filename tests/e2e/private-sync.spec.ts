@@ -718,4 +718,15 @@ test('reset one routine field while retaining the other through reload', async (
   await target.selectOption('');
   await expect(page.locator('.pace-exercise-prescription').first()).not.toContainText('۱۱ تکرار');
   await expect(rest).toHaveValue('240');
+  await target.selectOption('11');
+  await page.getByRole('button',{name:'شروع تمرین',exact:true}).click();
+  const amount=page.getByRole('spinbutton',{name:'تکرار',exact:true});
+  await amount.fill('8');
+  const shortcut=page.getByRole('button',{name:'انتخاب ۱۱ تکرار'});
+  await shortcut.click();
+  await expect(amount).toHaveValue('11');
+  await expect(shortcut).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('button',{name:'کاهش تکرار'}).click();
+  await expect(amount).toHaveValue('10');
+  await expect(shortcut).toHaveAttribute('aria-pressed','false');
 });
