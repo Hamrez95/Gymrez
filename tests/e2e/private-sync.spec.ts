@@ -750,8 +750,15 @@ test('timed exercise stopwatch transfers only on request',async({page})=>{
   await field.fill('35');
   const clock=page.getByRole('region',{name:'کرنومتر حرکت'});
   await clock.getByText('شروع کرنومتر').click();
+  await page.reload();
+  await expect(clock.getByText('مکث کرنومتر')).toBeVisible();
   await expect(clock.getByRole('timer')).not.toHaveText('۰۰:۰۰');
   await clock.getByText('مکث کرنومتر').click();
+  const paused=await clock.getByRole('timer').innerText();
+  await page.reload();
+  await expect(clock.getByRole('timer')).toHaveText(paused);
+  await expect(clock.getByText('ادامهٔ کرنومتر')).toBeVisible();
+  await field.fill('35');
   await expect(field).toHaveValue('35');
   await clock.getByText('انتقال زمان به ست').click();
   await expect(field).toHaveValue(/^[1-9][0-9]*$/);
@@ -759,5 +766,6 @@ test('timed exercise stopwatch transfers only on request',async({page})=>{
   const value=await field.inputValue();
   await clock.getByText('صفر کردن کرنومتر').click();
   await expect(field).toHaveValue(value);
+  await page.reload();
   await expect(clock.getByRole('timer')).toHaveText('۰۰:۰۰');
 });

@@ -233,3 +233,7 @@ During execution tap the prescribed count or either endpoint of a simple rep ran
 ## 2026-12-17 · Timed set stopwatch
 
 Timed exercises have an in-page stopwatch with pause, resume and explicit transfer of whole seconds. Reset leaves the editable field intact. Untransferred time is local to the mounted form. Browser coverage moves a timed exercise to the first position and verifies manual transfer.
+
+## 2026-12-17 · Stopwatch recovery
+
+Keep running and paused stopwatch state in session storage scoped to profile, workout and set. Reset removes the snapshot. Reload coverage checks running, paused and cleared states. The editable input is still unsaved until the set is logged. Storage-disabled browsers retain in-memory timing only.
