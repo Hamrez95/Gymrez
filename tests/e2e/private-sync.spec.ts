@@ -574,7 +574,7 @@ test('programs reject mismatched PDF bytes and retry without blocking the starte
 });
 
 for (const reason of ['membership removed', 'profile denied']) {
-  test(reason + ' clears offline choices until access returns', async ({ context, page }) => {
+  test(reason + ' clears offline choices until access returns', async ({ context, page }, info) => {
     const disconnect = await installDevice(context, new Map(), []);
     let revoked = false;
     const removed = reason === 'membership removed';
@@ -588,6 +588,10 @@ for (const reason of ['membership removed', 'profile denied']) {
     const empty = page.getByText('برای این حساب workspace فعالی پیدا نشد.');
     await page.goto('/');
     await expect(enter).toHaveCount(1);
+    // Do not tear down the first load while the offline shell is still installing.
+    if (info.project.name === 'pwa-offline') {
+      await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+    }
     revoked = true;
     await page.reload();
     await expect(removed ? empty : page.getByRole('button', { name: 'تلاش دوباره برای دریافت پروفایل‌ها' })).toBeVisible({ timeout: 12000 });
