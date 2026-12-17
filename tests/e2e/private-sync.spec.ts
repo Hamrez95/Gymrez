@@ -632,3 +632,26 @@ test('refresh an empty membership without reloading or signing in again', async 
   await expect(page.locator('.pulse-folder')).toHaveCount(1);
   expect(reads).toBe(2);
 });
+
+test('recover from a missing worker script without leaving the chooser', async ({ context, page }, info) => {
+  test.skip(info.project.name !== 'pwa-offline', 'Requires production worker');
+  await context.addInitScript(() => {
+    const sw = navigator.serviceWorker;
+    const register = sw.register.bind(sw);
+    sw.register = (url, options) => {
+      sw.register = register;
+      return register('/missing-gymrez-worker.js', options);
+    };
+  });
+  await page.goto('/');
+  const retry = page.getByRole('button', { name: 'تلاش دوباره برای حالت آفلاین' });
+  await expect(retry).toBeVisible();
+  const profiles = page.getByRole('button', { name: /ورود به پروفایل/ });
+  await expect(profiles).toHaveCount(2);
+  await retry.click();
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await expect(retry).toHaveCount(0);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(profiles).toHaveCount(2);
+});
