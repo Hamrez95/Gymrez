@@ -730,3 +730,34 @@ test('reset one routine field while retaining the other through reload', async (
   await expect(amount).toHaveValue('10');
   await expect(shortcut).toHaveAttribute('aria-pressed','false');
 });
+
+test('timed exercise stopwatch transfers only on request',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
+  await page.locator('.pulse-folder').first().click();
+  const list=page.locator('.pace-exercise-list li button');
+  await list.last().click();
+  await expect(page.locator('.pace-exercise-prescription').first()).toContainText('600');
+  const panel=page.locator('details.gym-adjust').filter({hasText:'تنظیم همین جلسه'}).first();
+  await panel.locator('summary').click();
+  const up=panel.getByRole('button',{name:'یک جایگاه بالاتر'});
+  await expect(up).toBeEnabled();
+  for(let i=0;i<8 && await up.isEnabled();i++) await up.click();
+  await expect(list.first()).toContainText('راه رفتن روی شیب');
+  await expect(up).toBeDisabled();
+  await page.getByRole('button',{name:'شروع تمرین',exact:true}).click();
+  const field=page.getByRole('spinbutton',{name:'زمان (ثانیه)'});
+  await field.fill('35');
+  const clock=page.getByRole('region',{name:'کرنومتر حرکت'});
+  await clock.getByText('شروع کرنومتر').click();
+  await expect(clock.getByRole('timer')).not.toHaveText('۰۰:۰۰');
+  await clock.getByText('مکث کرنومتر').click();
+  await expect(field).toHaveValue('35');
+  await clock.getByText('انتقال زمان به ست').click();
+  await expect(field).toHaveValue(/^[1-9][0-9]*$/);
+  await expect(field).not.toHaveValue('35');
+  const value=await field.inputValue();
+  await clock.getByText('صفر کردن کرنومتر').click();
+  await expect(field).toHaveValue(value);
+  await expect(clock.getByRole('timer')).toHaveText('۰۰:۰۰');
+});
