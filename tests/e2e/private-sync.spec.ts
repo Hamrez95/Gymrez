@@ -699,6 +699,8 @@ test('reset one routine field while retaining the other through reload', async (
   const sets=panel.getByLabel('تعداد نوبت‌ها',{exact:true});
   const rest=panel.getByLabel('استراحت (ثانیه)',{exact:true});
   await panel.locator('summary').click();
+  const target=panel.getByLabel('هدف تکرار هر ست');
+  await target.selectOption('11');
   const initial=await sets.inputValue();
   await sets.selectOption(initial==='6'?'5':'6');
   await rest.selectOption('240');
@@ -710,5 +712,10 @@ test('reset one routine field while retaining the other through reload', async (
   await page.reload();
   await panel.locator('summary').click();
   await expect(sets).toHaveValue(initial);
+  await expect(rest).toHaveValue('240');
+  await expect(target).toHaveValue('11');
+  await expect(page.locator('.pace-exercise-prescription').first()).toContainText('۱۱ تکرار');
+  await target.selectOption('');
+  await expect(page.locator('.pace-exercise-prescription').first()).not.toContainText('۱۱ تکرار');
   await expect(rest).toHaveValue('240');
 });

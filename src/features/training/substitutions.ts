@@ -35,8 +35,8 @@ export function alternative(item:Exercise):Exercise|undefined{
   const [label,name,target=item.target]=pair;
   return {...item,label,name,target,note:'جایگزین این جلسه برای '+item.name};
 }
-export type Adjustments=Record<number,{sets?:number;rest?:number}>;
-export function resetAdjustment(day:TrainingDay,changes:Adjustments,index:number,field:'sets'|'rest'){
+export type Adjustments=Record<number,{sets?:number;rest?:number;reps?:number}>;
+export function resetAdjustment(day:TrainingDay,changes:Adjustments,index:number,field:'sets'|'rest'|'reps'){
   const group=day.exercises[index]?.group?.[0];
   const next={...changes};
   day.exercises.forEach((item,i)=>{
@@ -63,11 +63,17 @@ export function adjust(day:TrainingDay,changes:Adjustments,index:number,field:'s
 export function sessionDay(source:TrainingDay,indices:readonly number[],changes:Adjustments={}):TrainingDay{
   return {...source,exercises:source.exercises.map((item,i)=>{
     const base=indices.includes(i)?alternative(item)??item:item;
-    const edited={...base,...changes[i]};
+    const {reps,...dose}=changes[i]??{};
+    const edited={...base,...dose};
     if(edited.sets!==item.sets){
       if(base.label==='Incline dumbbell press') edited.note='ست اول ۶ تا ۸ تکرار.'+(edited.sets>1?' ست‌های بعدی ۸ تا ۱۰ تکرار.':'');
       if(base.label==='Assisted pull up') edited.note='بدون تاب.';
       if(item.label==='Incline dumbbell press'&&edited.sets===1) edited.target='۶–۸';
+    }
+    if(base.unit==='reps' && reps!==undefined && Number.isInteger(reps) && reps>=1 && reps<=50){
+      edited.target=reps.toLocaleString('fa-IR')+' تکرار';
+      if(base.label==='Incline dumbbell press') edited.note='هدف یکسان برای همهٔ ست‌ها.';
+      if(base.label==='Assisted pull up') edited.note='بدون تاب.';
     }
     return edited;
   })};

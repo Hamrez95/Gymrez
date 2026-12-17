@@ -221,3 +221,7 @@ Persian date heading and day shortcuts use Tehran today and calendar-day arithme
 ## 2026-12-17 · Selective routine reset
 
 Restore set counts or rest independently without dropping exercise order, substitutions or other edits. Shared set counts reset across the superset. Test the saved result after reload.
+
+## 2026-12-17 · Routine rep targets
+
+The built-in routine supports a fixed target for all sets of an individual repetition exercise. The original prescription can be restored independently. Timed movements are unchanged. Browser coverage checks persistence and reset alongside rest and set adjustments.
