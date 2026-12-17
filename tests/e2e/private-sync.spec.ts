@@ -82,9 +82,11 @@ async function installDevice(context: BrowserContext, records: Map<string, Row>,
       console.log('Synthetic PWA cache:', cache);
       expect(cache.stored).toEqual(expect.arrayContaining(cache.required));
     }
-    if (production) await context.setOffline(offline);
+    // Prepare the simulated link before Chromium emits its native connectivity event.
     disconnected = offline;
-    await page.evaluate(value => { localStorage.setItem('synthetic-offline', String(value)); window.dispatchEvent(new Event(value ? 'offline' : 'online')); }, offline);
+    await page.evaluate(value => localStorage.setItem('synthetic-offline', String(value)), offline);
+    if (production) await context.setOffline(offline);
+    else await page.evaluate(value => window.dispatchEvent(new Event(value ? 'offline' : 'online')), offline);
   };
 }
 
