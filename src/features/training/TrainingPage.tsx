@@ -211,7 +211,18 @@ function ScopedTraining({profileId,storageKey}:{profileId:string;storageKey:stri
                     }}>{values.map(value=><option key={value} value={value}>{number(value)}</option>)}</select>
                   </label>;
                 })}</div>
-                {Object.keys(changes).length>0 && <Button variant="secondary" disabled={locked} onClick={()=>defaults.edit({changes:{}})}>بازنشانی ست و استراحت کل جلسه</Button>}
+                {exercise.unit==='reps' && <div><label>هدف تکرار هر ست
+                  <select disabled={locked} value={changes[position]?.reps??''} onChange={event=>{
+                    const raw=event.target.value;
+                    defaults.edit({changes:raw ? {...changes,[position]:{...changes[position],reps:Number(raw)}} : resetAdjustment(source,changes,position,'reps')});
+                  }}>
+                    <option value="">هدف اصلی حرکت</option>
+                    {Array.from({length:50},(_,i)=><option key={i} value={i+1}>{number(i+1)} تکرار</option>)}
+                  </select>
+                </label></div>}
+                {Object.keys(changes).length>0 && <Button variant="secondary" disabled={locked} onClick={()=>defaults.edit({changes:{}})}>
+                  {Object.values(changes).some(change=>change.reps!==undefined)?'بازنشانی ست، تکرار و استراحت کل جلسه':'بازنشانی ست و استراحت کل جلسه'}
+                </Button>}
               </details>}
               <ExerciseDetails exercise={exercise} />
             </motion.div>
