@@ -81,7 +81,7 @@ test('day defaults persist locally and reject stale edits',async({page,context},
   await expect(page.getByRole('button',{name:'بازگرداندن پرس بالاسینه دمبل'})).toBeVisible();
   await page.locator('.gym-adjust summary').click();
   await page.locator('.gym-adjust select').first().selectOption('3');
-  await page.locator('.gym-adjust select').last().selectOption('90');
+  await page.getByLabel('استراحت (ثانیه)',{exact:true}).selectOption('90');
   const save={name:'ذخیره برای دفعات بعد',exact:true};
   await context.setOffline(true);
   await page.getByRole('button',save).click();
@@ -94,7 +94,7 @@ test('day defaults persist locally and reject stale edits',async({page,context},
   await expect(page.locator('#pulse-list li').first()).toContainText('پرس بالاسینه دستگاه');
   await page.locator('.gym-adjust summary').click();
   await expect(page.locator('.gym-adjust select').first()).toHaveValue('3');
-  await expect(page.locator('.gym-adjust select').last()).toHaveValue('90');
+  await expect(page.getByLabel('استراحت (ثانیه)',{exact:true})).toHaveValue('90');
   await page.locator('.gym-defaults').screenshot({path:info.outputPath('defaults.png')});
   await open(page,'Ryxy');
   await expect(page.locator('#pulse-list li').first()).toContainText('پرس بالاسینه دمبل');
