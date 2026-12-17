@@ -225,3 +225,7 @@ Restore set counts or rest independently without dropping exercise order, substi
 ## 2026-12-17 · Routine rep targets
 
 The built-in routine supports a fixed target for all sets of an individual repetition exercise. The original prescription can be restored independently. Timed movements are unchanged. Browser coverage checks persistence and reset alongside rest and set adjustments.
+
+## 2026-12-17 · Quick repetition entry
+
+During execution tap the prescribed count or either endpoint of a simple rep range to populate the editable field. No automatic logging. Complex prescriptions and timed tasks remain manual. Browser tests exercise the saved target and manual correction.
