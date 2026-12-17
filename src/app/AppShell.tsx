@@ -90,7 +90,7 @@ export function AppShell() {
 
   const context: ShellContext = {
     profiles,
-    profilesPending: status === 'loading' || (!guestMode && status === 'signedIn' && userProfiles.isPending),
+    profilesPending: status === 'loading' || (!guestMode && status === 'signedIn' && (userProfiles.isPending || (userProfiles.isFetching && !userProfiles.data?.length))),
     retryProfiles: () => { void userProfiles.refetch(); },
     profilesError: !guestMode && userProfiles.isError,
     activeProfile,

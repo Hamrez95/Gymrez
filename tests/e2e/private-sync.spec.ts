@@ -611,3 +611,22 @@ test('losing the selected profile never silently switches the workout owner', as
   await expect(page.getByRole('button', { name: /ورود به پروفایل/ })).toHaveCount(1);
   await expect(page.getByRole('button', { name: /آزمایشی دوم/ })).toBeVisible();
 });
+
+test('refresh an empty membership without reloading or signing in again', async ({ context, page }) => {
+  await installDevice(context, new Map(), []);
+  let reads = 0;
+  await context.route('**/rest/v1/household_members**', async route => {
+    reads++;
+    if (reads === 1) return route.fulfill({ json: [] });
+    await new Promise(resolve => setTimeout(resolve, 750));
+    return route.fallback();
+  });
+  await page.goto('/');
+  const refresh = page.getByRole('button', { name: 'بررسی دوبارهٔ عضویت' });
+  await refresh.click();
+  await expect(page.getByText('در حال دریافت پروفایل‌های مجاز…')).toBeVisible();
+  await expect(refresh).toHaveCount(0);
+  await page.getByRole('button', { name: /ورود به پروفایل/ }).click();
+  await expect(page.locator('.pulse-folder')).toHaveCount(1);
+  expect(reads).toBe(2);
+});
