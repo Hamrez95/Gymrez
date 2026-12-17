@@ -735,11 +735,15 @@ test('timed exercise stopwatch transfers only on request',async({page})=>{
   await page.goto('/');
   await page.getByRole('button',{name:'ورود به پروفایل Ryxy'}).click();
   await page.locator('.pulse-folder').first().click();
-  await page.locator('.pace-exercise-list li button').last().click();
+  const list=page.locator('.pace-exercise-list li button');
+  await list.last().click();
+  await expect(page.locator('.pace-exercise-prescription').first()).toContainText('600');
   const panel=page.locator('details.gym-adjust').filter({hasText:'تنظیم همین جلسه'}).first();
   await panel.locator('summary').click();
   const up=panel.getByRole('button',{name:'یک جایگاه بالاتر'});
+  await expect(up).toBeEnabled();
   for(let i=0;i<8 && await up.isEnabled();i++) await up.click();
+  await expect(list.first()).toContainText('راه رفتن روی شیب');
   await expect(up).toBeDisabled();
   await page.getByRole('button',{name:'شروع تمرین',exact:true}).click();
   const field=page.getByRole('spinbutton',{name:'زمان (ثانیه)'});
