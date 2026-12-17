@@ -638,7 +638,7 @@ test('recover from a missing worker script without leaving the chooser', async (
   await context.addInitScript(() => {
     const sw = navigator.serviceWorker;
     const register = sw.register.bind(sw);
-    sw.register = (url, options) => {
+    sw.register = (_url, options) => {
       sw.register = register;
       return register('/missing-gymrez-worker.js', options);
     };
