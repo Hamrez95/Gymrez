@@ -168,6 +168,17 @@ function PhotoInput(){
       <p>عکس و یادداشت بدون رمز در این مرورگر قابل مشاهده خواهند بود.</p>}
   </>;
 }
+function notebookToday(){
+  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date());
+}
+
+function adjacentDay(day:string, offset:number){
+  const value=new Date(day+'T00:00:00Z');
+  if(!Number.isFinite(value.getTime())) return '';
+  value.setUTCDate(value.getUTCDate()+offset);
+  return value.getUTCFullYear()>0 && value.getUTCFullYear()<10000 ? value.toISOString().slice(0,10) : '';
+}
+
 export function Notebook(){
   const {activeProfile,userId}=useShellProfile();
   const scope=JSON.stringify([userId??'guest',activeProfile?.householdId,activeProfile?.id]);
@@ -258,7 +269,9 @@ function MealWeek({scope,day}:{scope:string;day:string}){
 }
 
 function DeviceLog({scope}:{scope:string}){
-  const [day,setDay]=useState(()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date()));
+  const [day,setDay]=useState(notebookToday);
+  const yesterday=adjacentDay(day,-1);
+  const tomorrow=adjacentDay(day,1);
   const [open,setOpen]=useState(false);
   const [preparing,setPreparing]=useState(false);
   const [photo,setPhoto]=useState(false);
@@ -366,6 +379,14 @@ function DeviceLog({scope}:{scope:string}){
     <summary>دفتر روزانه · تغذیه و عکس پیشرفت</summary>
     {open && <>
     <p>فقط در همین مرورگر و پروفایل ذخیره می‌شود. در حالت مهمان هرکس به این مرورگر دسترسی دارد می‌تواند پروفایل را باز کند. پاک کردن داده‌های مرورگر، دفتر را پاک می‌کند.</p>
+    <div role="group" aria-label="مرور روزهای دفتر" style={{textAlign:'center'}}>
+      <strong aria-live="polite">{yesterday || tomorrow ? persianDay.format(new Date(day+'T00:00:00Z')) : 'تاریخ را انتخاب کن'}</strong>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:6,marginBlock:10}}>
+        <button type="button" style={{minHeight:44}} disabled={!yesterday||preparing||change.isPending||!!editing} onClick={()=>setDay(yesterday)}>روز قبل</button>
+        <button type="button" style={{minHeight:44}} disabled={preparing||change.isPending||!!editing} onClick={()=>setDay(notebookToday())}>امروز</button>
+        <button type="button" style={{minHeight:44}} disabled={!tomorrow||preparing||change.isPending||!!editing} onClick={()=>setDay(tomorrow)}>روز بعد</button>
+      </div>
+    </div>
     <div className="atlas-fields">
       <input aria-label="تاریخ دفتر" type="date" disabled={preparing||change.isPending||!!editing} value={day} onChange={e=>setDay(e.target.value)}/>
       <button type="button" disabled={preparing||change.isPending||!!editing} onClick={()=>{setPhoto(!photo);setIssue('');setIcon('');}}>{photo?'ثبت خوراک':'ثبت عکس پیشرفت'}</button>

@@ -209,3 +209,7 @@ An empty private chooser can recheck membership after an invitation without sign
 ## 2026-12-17 · Offline installation recovery
 
 First registration and installation failures surface a Persian retry action without leaving the active page. A production browser test requests a missing worker script, retries registration and reloads the chooser offline. This covers one failure mode of the readiness wait, not every possible timeout.
+
+## 2026-12-17 · Notebook day navigation
+
+Persian date heading and day shortcuts use Tehran today and calendar-day arithmetic. Navigation stays locked while editing or saving. Production offline browser coverage includes the December–January transition, restoring saved meals and returning to today.
