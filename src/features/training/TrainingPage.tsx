@@ -311,6 +311,13 @@ function ExerciseDetails({ exercise }: { exercise: Exercise }) {
 function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workout: Workout; history: Workout[]; savedAction: number; busy: boolean; commit: (action: () => Promise<unknown>) => Promise<void> }) {
   const tasks = trainingTasks(workout.day);
   const task = tasks[workout.sets.length];
+  const clockPrefix='gymrez-clock:'+JSON.stringify([workout.profileId,workout.id,workout.started])+':';
+  const loggedCount=workout.sets.length;
+  useEffect(()=>{
+    if(loggedCount>0){
+      try { sessionStorage.removeItem(clockPrefix+(loggedCount-1)); } catch { /* Storage unavailable */ }
+    }
+  },[clockPrefix,loggedCount]);
   const reference = task ? priorRound(history, workout, task) : undefined;
   const previous = reference ?? (task ? previousPerformance([workout], task.exercise.label) : undefined);
   const [params,setParams]=useSearchParams();
@@ -394,7 +401,7 @@ function WorkoutPlayer({ workout, history, savedAction, busy, commit }: { workou
       {task && <form hidden={compact&&rest>0} className="pace-log-form" key={[workout.sets.length, previous?.amount, previous?.weight, workout.sets.at(-1)?.amount, workout.sets.at(-1)?.weight].join(':')} onSubmit={save}>
 
         {previous && <p className="pace-previous-set">{reference ? 'ست ' + number(task.round) + ' در ' + faDate.format(reference.started) : 'ست قبلی همین جلسه'} · {number(previous.amount)} {task.exercise.unit === 'seconds' ? 'ثانیه' : 'تکرار'}{task.exercise.unit === 'reps' && previous.weight !== undefined && <> × {number(previous.weight)} کیلوگرم</>}</p>}
-        <Counter label={task.exercise.unit==='seconds'?'زمان (ثانیه)':'تکرار'} name="amount" target={task.exercise.unit==='reps'?task.exercise.target:undefined} value={previous?.amount} />
+        <Counter label={task.exercise.unit==='seconds'?'زمان (ثانیه)':'تکرار'} name="amount" clockKey={clockPrefix+loggedCount} target={task.exercise.unit==='reps'?task.exercise.target:undefined} value={previous?.amount} />
         {task.exercise.unit === 'reps' && <>
           <Counter label="وزنه (کیلوگرم)" name="weight" value={previous?.weight} />
           <label>تکرار مانده (RIR)<SetInput name="rir" min={0} max={10} /></label>
@@ -418,19 +425,34 @@ function repChoices(target:string){
   return low===high?[low]:[low,high];
 }
 
-function Counter({label,name,value,target}:{target?:string;label:string;name:string;value?:number}){
+function Counter({label,name,value,target,clockKey}:{clockKey?:string;target?:string;label:string;name:string;value?:number}){
   const weight=name==='weight';
   const min=weight?0:1;
   const max=weight?1000:label==='تکرار'?500:7200;
   return <div className="pulse-counter"><label htmlFor={'pulse-'+name}>{label}</label>
-    <SetInput name={name} label={label} min={min} max={max} value={value} target={target} />
+    <SetInput name={name} label={label} min={min} max={max} value={value} target={target} clockKey={clockKey} />
   </div>;
 }
 
-function ExerciseStopwatch({apply}:{apply:(seconds:number)=>void}){
-  const [start,setStart]=useState<number|null>(null);
-  const [elapsed,setElapsed]=useState(0);
-  const [now,setNow]=useState(0);
+function restoreClock(key:string):{start:number|null;elapsed:number}{
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(key)??'null');
+    if(saved && (saved.start===null || (Number.isSafeInteger(saved.start) && saved.start>0 && saved.start<=Date.now()))
+      && Number.isSafeInteger(saved.elapsed) && saved.elapsed>=0) return saved;
+  } catch { /* Invalid or unavailable session storage */ }
+  return {start:null,elapsed:0};
+}
+
+function ExerciseStopwatch({apply,clockKey}:{apply:(seconds:number)=>void;clockKey:string}){
+  const [{start,elapsed},setClock]=useState(()=>restoreClock(clockKey));
+  const [now,setNow]=useState(()=>Date.now());
+  function update(start:number|null,elapsed:number){
+    setClock({start,elapsed});
+    try {
+      if(start===null && !elapsed) sessionStorage.removeItem(clockKey);
+      else sessionStorage.setItem(clockKey,JSON.stringify({start,elapsed}));
+    } catch { /* The stopwatch remains usable without storage. */ }
+  }
   useEffect(()=>{
     if(start===null) return;
     const id=window.setInterval(()=>setNow(Date.now()),250);
@@ -443,17 +465,17 @@ function ExerciseStopwatch({apply}:{apply:(seconds:number)=>void}){
     <div className="pace-train-actions">
       <Button type="button" variant="secondary" onClick={()=>{
         const time=Date.now();
-        if(start===null){setNow(time);setStart(time);}
-        else {setElapsed(elapsed+Math.max(0,time-start));setStart(null);}
+        if(start===null){setNow(time);update(time,elapsed);}
+        else {update(null,elapsed+Math.max(0,time-start));}
       }}>{start!==null?'مکث کرنومتر':elapsed?'ادامهٔ کرنومتر':'شروع کرنومتر'}</Button>
       <Button type="button" variant="secondary" disabled={start!==null || seconds<1 || seconds>7200} onClick={()=>apply(seconds)}>انتقال زمان به ست</Button>
-      <Button type="button" variant="quiet" disabled={start!==null || !elapsed} onClick={()=>setElapsed(0)}>صفر کردن کرنومتر</Button>
+      <Button type="button" variant="quiet" disabled={start!==null || !elapsed} onClick={()=>update(null,0)}>صفر کردن کرنومتر</Button>
     </div>
     {seconds>7200 && <small>حداکثر زمان ثبت هر ست ۷۲۰۰ ثانیه است.</small>}
   </section>;
 }
 
-function SetInput({name,label,min,max,value,target}:{target?:string;name:string;label?:string;min:number;max:number;value?:number}){
+function SetInput({name,label,min,max,value,target,clockKey}:{clockKey?:string;target?:string;name:string;label?:string;min:number;max:number;value?:number}){
   const [raw,setRaw]=useState(value?.toString()??'');
   const weight=name==='weight';
   const valid=(weight ? /^\d+(?:\.\d)?$/ : /^\d+$/).test(raw) && Number(raw)>=min && Number(raw)<=max;
@@ -483,7 +505,7 @@ function SetInput({name,label,min,max,value,target}:{target?:string;name:string;
     {target && repChoices(target).map(count=><button type="button" key={count}
       style={{minHeight:44,paddingInline:12}} aria-pressed={valid && Number(raw)===count}
       onClick={()=>setRaw(String(count))}>انتخاب {number(count)} تکرار</button>)}
-    {name==='amount' && max===7200 && <ExerciseStopwatch apply={seconds=>setRaw(String(seconds))}/>}
+    {name==='amount' && max===7200 && clockKey && <ExerciseStopwatch key={clockKey} clockKey={clockKey} apply={seconds=>setRaw(String(seconds))}/>}
     {invalid&&<small role="alert" id={'error-'+name}>{message}</small>}
   </>;
 }
