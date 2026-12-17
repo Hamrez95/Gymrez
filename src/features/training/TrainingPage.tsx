@@ -427,6 +427,32 @@ function Counter({label,name,value,target}:{target?:string;label:string;name:str
   </div>;
 }
 
+function ExerciseStopwatch({apply}:{apply:(seconds:number)=>void}){
+  const [start,setStart]=useState<number|null>(null);
+  const [elapsed,setElapsed]=useState(0);
+  const [now,setNow]=useState(0);
+  useEffect(()=>{
+    if(start===null) return;
+    const id=window.setInterval(()=>setNow(Date.now()),250);
+    return ()=>window.clearInterval(id);
+  },[start]);
+  const total=elapsed+(start===null?0:Math.max(0,now-start));
+  const seconds=Math.floor(total/1000);
+  return <section aria-label="کرنومتر حرکت" style={{gridColumn:'1 / -1',textAlign:'center'}}>
+    <strong role="timer" dir="ltr">{number(Math.floor(seconds/60)).padStart(2,'۰')}:{number(seconds%60).padStart(2,'۰')}</strong>
+    <div className="pace-train-actions">
+      <Button type="button" variant="secondary" onClick={()=>{
+        const time=Date.now();
+        if(start===null){setNow(time);setStart(time);}
+        else {setElapsed(elapsed+Math.max(0,time-start));setStart(null);}
+      }}>{start!==null?'مکث کرنومتر':elapsed?'ادامهٔ کرنومتر':'شروع کرنومتر'}</Button>
+      <Button type="button" variant="secondary" disabled={start!==null || seconds<1 || seconds>7200} onClick={()=>apply(seconds)}>انتقال زمان به ست</Button>
+      <Button type="button" variant="quiet" disabled={start!==null || !elapsed} onClick={()=>setElapsed(0)}>صفر کردن کرنومتر</Button>
+    </div>
+    {seconds>7200 && <small>حداکثر زمان ثبت هر ست ۷۲۰۰ ثانیه است.</small>}
+  </section>;
+}
+
 function SetInput({name,label,min,max,value,target}:{target?:string;name:string;label?:string;min:number;max:number;value?:number}){
   const [raw,setRaw]=useState(value?.toString()??'');
   const weight=name==='weight';
@@ -457,6 +483,7 @@ function SetInput({name,label,min,max,value,target}:{target?:string;name:string;
     {target && repChoices(target).map(count=><button type="button" key={count}
       style={{minHeight:44,paddingInline:12}} aria-pressed={valid && Number(raw)===count}
       onClick={()=>setRaw(String(count))}>انتخاب {number(count)} تکرار</button>)}
+    {name==='amount' && max===7200 && <ExerciseStopwatch apply={seconds=>setRaw(String(seconds))}/>}
     {invalid&&<small role="alert" id={'error-'+name}>{message}</small>}
   </>;
 }

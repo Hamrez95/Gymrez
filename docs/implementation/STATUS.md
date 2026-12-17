@@ -229,3 +229,7 @@ The built-in routine supports a fixed target for all sets of an individual repet
 ## 2026-12-17 · Quick repetition entry
 
 During execution tap the prescribed count or either endpoint of a simple rep range to populate the editable field. No automatic logging. Complex prescriptions and timed tasks remain manual. Browser tests exercise the saved target and manual correction.
+
+## 2026-12-17 · Timed set stopwatch
+
+Timed exercises have an in-page stopwatch with pause, resume and explicit transfer of whole seconds. Reset leaves the editable field intact. Untransferred time is local to the mounted form. Browser coverage moves a timed exercise to the first position and verifies manual transfer.
